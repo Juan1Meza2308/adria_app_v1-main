@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Map, Navigation } from 'lucide-react-native';
+import { useAuthStore } from '../../store/authStore';
 import { useRouteStore } from '../../store/routeStore';
 import RouteCard from '../../components/routes/RouteCard';
 import EmptyState from '../../components/ui/EmptyState';
@@ -27,16 +28,17 @@ const FILTERS: { label: string; value: 'all' | RouteStatus }[] = [
 
 export default function RoutesScreen() {
   const router = useRouter();
+  const { driver } = useAuthStore();
   const { routes, fetchRoutes, isLoading, filter, setFilter, getFilteredRoutes } = useRouteStore();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (routes.length === 0) fetchRoutes();
-  }, []);
+    if (driver?.id && routes.length === 0) fetchRoutes(driver.id);
+  }, [driver?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchRoutes();
+    if (driver?.id) await fetchRoutes(driver.id);
     setRefreshing(false);
   };
 

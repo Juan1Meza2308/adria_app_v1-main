@@ -61,7 +61,7 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (driver?.id) {
       fetchDocuments(driver.id);
-      fetchRoutes();
+      fetchRoutes(driver.id);
     }
   }, [driver?.id]);
 
@@ -69,7 +69,7 @@ export default function DashboardScreen() {
     setRefreshing(true);
     await Promise.all([
       driver?.id ? fetchDocuments(driver.id) : Promise.resolve(),
-      fetchRoutes(),
+      driver?.id ? fetchRoutes(driver.id) : Promise.resolve(),
     ]);
     setRefreshing(false);
   };

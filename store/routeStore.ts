@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/route';
-import { mockRoutes } from '../data/mockData';
+import { db } from '../lib/firebase';
 import { calculateRoute } from '../services/cercaliaService';
 
 interface RouteStore {
@@ -9,7 +9,7 @@ interface RouteStore {
   isLoading: boolean;
   filter: RouteStatus | 'all';
   calculatingRouteId: string | null;
-  fetchRoutes: () => Promise<void>;
+  fetchRoutes: (driverId: string) => Promise<void>;
   selectRoute: (route: Route | null) => void;
   setFilter: (filter: RouteStatus | 'all') => void;
   getFilteredRoutes: () => Route[];
@@ -19,6 +19,48 @@ interface RouteStore {
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
 }
 
+function firestoreToRoute(docId: string, data: Record<string, any>): Route {
+  return {
+    id: docId,
+    documentId: data.documentId ?? undefined,
+    driverId: data.driverId ?? '',
+    status: data.status ?? 'planned',
+    origin: {
+      id: 'origin',
+      name: data.originName ?? data.startLocation?.name ?? 'Origen',
+      address: data.originAddress ?? data.startLocation?.address ?? '',
+      coordinates: {
+        lat: data.originLat ?? data.startLocation?.lat ?? 0,
+        lng: data.originLng ?? data.startLocation?.lng ?? 0,
+      },
+    },
+    destination: {
+      id: 'destination',
+      name: data.destinationName ?? data.endLocation?.name ?? 'Destino',
+      address: data.destinationAddress ?? data.endLocation?.address ?? '',
+      coordinates: {
+        lat: data.destinationLat ?? data.endLocation?.lat ?? 0,
+        lng: data.destinationLng ?? data.endLocation?.lng ?? 0,
+      },
+    },
+    distanceKm: data.distanceKm ?? 0,
+    estimatedDurationMin: data.estimatedDurationMin ?? 0,
+    actualStartTime: data.actualStartTime?.toDate?.()?.toISOString?.() ?? undefined,
+    actualEndTime: data.actualEndTime?.toDate?.()?.toISOString?.() ?? undefined,
+    signageStatus: data.signageStatus ?? 'not_validated',
+    signageScore: data.signageScore ?? undefined,
+    currentLat: data.currentLat ?? undefined,
+    currentLng: data.currentLng ?? undefined,
+    progressPercent: data.progressPercent ?? undefined,
+    sharingLocation: data.sharingLocation ?? false,
+    sharedToken: data.sharedToken ?? undefined,
+    createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    updatedAt: data.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    notes: data.notes ?? undefined,
+    cercaliaData: data.cercaliaData ?? undefined,
+  };
+}
+
 export const useRouteStore = create<RouteStore>((set, get) => ({
   routes: [],
   selectedRoute: null,
@@ -26,10 +68,22 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
   filter: 'all',
   calculatingRouteId: null,
 
-  fetchRoutes: async () => {
+  fetchRoutes: async (driverId: string) => {
     set({ isLoading: true });
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    set({ routes: mockRoutes, isLoading: false });
+    try {
+      const snap = await db
+        .collection('routes')
+        .where('driverId', '==', driverId)
+        .orderBy('createdAt', 'desc')
+        .limit(30)
+        .get();
+
+      const routes = snap.docs.map((d) => firestoreToRoute(d.id, d.data()));
+      set({ routes, isLoading: false });
+    } catch (error) {
+      console.error('[routeStore] fetchRoutes error:', error);
+      set({ isLoading: false });
+    }
   },
 
   selectRoute: (route) => set({ selectedRoute: route }),
@@ -42,9 +96,7 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     return routes.filter((r) => r.status === filter);
   },
 
-  getActiveRoute: () => {
-    return get().routes.find((r) => r.status === 'active');
-  },
+  getActiveRoute: () => get().routes.find((r) => r.status === 'active'),
 
   calculateCercaliaRoute: async (routeId: string) => {
     const route = get().routes.find((r) => r.id === routeId);
