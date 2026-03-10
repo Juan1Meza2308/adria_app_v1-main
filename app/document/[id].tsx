@@ -1,0 +1,370 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone } from 'lucide-react-native';
+import { useDocumentStore } from '../../store/documentStore';
+import StatusBadge from '../../components/ui/StatusBadge';
+import AppCard from '../../components/ui/AppCard';
+import AppButton from '../../components/ui/AppButton';
+import { Colors } from '../../constants/colors';
+import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
+
+const ADR_CLASS_LABELS: Record<string, string> = {
+  '1': 'Clase 1 – Explosivos',
+  '2': 'Clase 2 – Gases',
+  '3': 'Clase 3 – Líquidos inflamables',
+  '4.1': 'Clase 4.1 – Sólidos inflamables',
+  '4.2': 'Clase 4.2 – Autocalentables',
+  '4.3': 'Clase 4.3 – Reacción con agua',
+  '5.1': 'Clase 5.1 – Comburentes',
+  '5.2': 'Clase 5.2 – Peróxidos orgánicos',
+  '6.1': 'Clase 6.1 – Tóxicos',
+  '6.2': 'Clase 6.2 – Infecciosos',
+  '7': 'Clase 7 – Radiactivos',
+  '8': 'Clase 8 – Corrosivos',
+  '9': 'Clase 9 – Varios',
+};
+
+function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionIconBlock}>{icon}</View>
+      <Text style={styles.sectionTitle}>{title}</Text>
+    </View>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
+  );
+}
+
+export default function DocumentDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { documents } = useDocumentStore();
+
+  const doc = documents.find((d) => d.id === id);
+
+  if (!doc) {
+    return (
+      <SafeAreaView style={styles.root} edges={['top']}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <ChevronLeft color={Colors.text.primary} size={24} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Documento</Text>
+        </View>
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Documento no encontrado</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      <SafeAreaView edges={['top']} style={styles.safeHeader}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <ChevronLeft color={Colors.text.primary} size={24} />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>{doc.documentNumber}</Text>
+            <Text style={styles.headerDate}>
+              {new Date(doc.transportDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </Text>
+          </View>
+          <StatusBadge status={doc.status} type="document" />
+        </View>
+      </SafeAreaView>
+
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <AppCard>
+          <SectionHeader
+            icon={<Building2 color={Colors.orange.dark} size={16} />}
+            title="Expedidor"
+          />
+          <InfoRow label="Empresa" value={doc.expeditor.name} />
+          <InfoRow label="Dirección" value={`${doc.expeditor.address}, ${doc.expeditor.city}`} />
+          <InfoRow label="País" value={doc.expeditor.country} />
+          <InfoRow label="CIF/NIF" value={doc.expeditor.taxId} />
+          <InfoRow label="Contacto" value={doc.expeditor.contactName} />
+          <InfoRow label="Teléfono" value={doc.expeditor.contactPhone} />
+        </AppCard>
+
+        <AppCard>
+          <SectionHeader
+            icon={<MapPin color={Colors.status.info} size={16} />}
+            title="Destinatario"
+          />
+          <InfoRow label="Empresa" value={doc.recipient.name} />
+          <InfoRow label="Dirección" value={`${doc.recipient.address}, ${doc.recipient.city}`} />
+          <InfoRow label="País" value={doc.recipient.country} />
+          <InfoRow label="CIF/NIF" value={doc.recipient.taxId} />
+          <InfoRow label="Contacto" value={doc.recipient.contactName} />
+          <InfoRow label="Teléfono" value={doc.recipient.contactPhone} />
+        </AppCard>
+
+        <AppCard>
+          <SectionHeader
+            icon={<Truck color={Colors.text.secondary} size={16} />}
+            title="Datos de transporte"
+          />
+          <InfoRow label="Conductor" value={doc.driverName} />
+          <InfoRow label="Matrícula" value={doc.vehiclePlate} />
+          <InfoRow label="Fecha" value={new Date(doc.transportDate).toLocaleDateString('es-ES')} />
+          {doc.notes && <InfoRow label="Notas" value={doc.notes} />}
+        </AppCard>
+
+        <View style={styles.section}>
+          <SectionHeader
+            icon={<AlertTriangle color={Colors.orange.dark} size={16} />}
+            title={`Mercancías peligrosas (${doc.dangerousGoods.length})`}
+          />
+          {doc.dangerousGoods.map((good) => (
+            <AppCard key={good.id} style={styles.goodCard}>
+              <View style={styles.goodHeader}>
+                <View style={styles.unBadge}>
+                  <Text style={styles.unText}>UN {good.unNumber}</Text>
+                </View>
+                <View style={styles.classBadge}>
+                  <Text style={styles.classText}>Clase {good.class}</Text>
+                </View>
+                {good.packingGroup && (
+                  <View style={styles.pgBadge}>
+                    <Text style={styles.pgText}>GE {good.packingGroup}</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.goodName}>{good.name}</Text>
+              <Text style={styles.goodClassLabel}>{ADR_CLASS_LABELS[good.class] ?? ''}</Text>
+              <View style={styles.goodMeta}>
+                <Text style={styles.goodMetaText}>
+                  Cantidad: {good.quantity} {good.unit}
+                  {good.weight ? ` · ${good.weight} kg` : ''}
+                  {good.flashPoint != null ? ` · Punto inflamación: ${good.flashPoint}°C` : ''}
+                </Text>
+              </View>
+            </AppCard>
+          ))}
+        </View>
+
+        {doc.signatureHash && (
+          <AppCard>
+            <SectionHeader
+              icon={<FileSignature color={Colors.status.success} size={16} />}
+              title="Firma digital"
+            />
+            <InfoRow label="Hash SHA-256" value={doc.signatureHash} />
+            <InfoRow label="Firmado el" value={doc.signedAt ? new Date(doc.signedAt).toLocaleString('es-ES') : undefined} />
+            {doc.qrCodeData && <InfoRow label="QR Code" value="Generado" />}
+          </AppCard>
+        )}
+
+        {doc.status === 'dispatched' && (
+          <View style={styles.ctaBlock}>
+            <AppButton
+              label="Ver ruta asociada"
+              onPress={() => router.push('/(tabs)/routes')}
+              fullWidth
+              size="lg"
+              icon={<Truck color="#fff" size={18} />}
+            />
+          </View>
+        )}
+
+        {doc.status === 'pending' && (
+          <View style={styles.ctaBlock}>
+            <AppButton
+              label="Firmar documento"
+              onPress={() => {}}
+              fullWidth
+              size="lg"
+              icon={<FileSignature color="#fff" size={18} />}
+            />
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: Colors.background.cream,
+  },
+  safeHeader: {
+    backgroundColor: Colors.background.cream,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border.light,
+    ...Shadow.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.md,
+    gap: Spacing.sm,
+  },
+  backBtn: {
+    padding: Spacing.xs,
+    marginRight: Spacing.xs,
+  },
+  headerCenter: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  headerDate: {
+    fontSize: FontSize.xs,
+    color: Colors.text.secondary,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.base,
+    paddingBottom: Spacing['4xl'],
+    gap: Spacing.md,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+    paddingBottom: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.ui.divider,
+  },
+  sectionIconBlock: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: Colors.background.peach,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTitle: {
+    fontSize: FontSize.base,
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    gap: Spacing.md,
+  },
+  infoLabel: {
+    fontSize: FontSize.sm,
+    color: Colors.text.secondary,
+    fontWeight: FontWeight.medium,
+    flexShrink: 0,
+  },
+  infoValue: {
+    fontSize: FontSize.sm,
+    color: Colors.text.primary,
+    fontWeight: FontWeight.medium,
+    textAlign: 'right',
+    flex: 1,
+    flexWrap: 'wrap',
+  },
+  section: {
+    gap: Spacing.sm,
+  },
+  goodCard: {
+    gap: Spacing.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.orange.dark,
+  },
+  goodHeader: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    flexWrap: 'wrap',
+  },
+  unBadge: {
+    backgroundColor: Colors.orange.dark,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  unText: {
+    color: '#fff',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+  },
+  classBadge: {
+    backgroundColor: Colors.background.peach,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.orange.light,
+  },
+  classText: {
+    color: Colors.orange.dark,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+  },
+  pgBadge: {
+    backgroundColor: Colors.status.neutralBg,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  pgText: {
+    color: Colors.text.secondary,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+  },
+  goodName: {
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  goodClassLabel: {
+    fontSize: FontSize.sm,
+    color: Colors.text.secondary,
+  },
+  goodMeta: {
+    backgroundColor: Colors.background.cream,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.border.light,
+  },
+  goodMetaText: {
+    fontSize: FontSize.sm,
+    color: Colors.text.secondary,
+  },
+  ctaBlock: {
+    marginTop: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  notFound: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notFoundText: {
+    color: Colors.text.secondary,
+    fontSize: FontSize.base,
+  },
+});

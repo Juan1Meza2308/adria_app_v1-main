@@ -1,0 +1,121 @@
+import { Redirect, Tabs } from 'expo-router';
+import { View, StyleSheet, Platform } from 'react-native';
+import { LayoutDashboard, FileText, Map, User } from 'lucide-react-native';
+import { useAuthStore } from '../../store/authStore';
+import { Colors } from '../../constants/colors';
+import { FontSize, FontWeight } from '../../constants/theme';
+
+function TabIcon({ icon, color, focused }: { icon: React.ReactNode; color: string; focused: boolean }) {
+  return (
+    <View style={[styles.tabIconWrapper, focused && styles.tabIconWrapperActive]}>
+      {icon}
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  const { isAuthenticated } = useAuthStore();
+
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: Colors.orange.dark,
+        tabBarInactiveTintColor: Colors.text.tertiary,
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabBarLabel,
+        tabBarItemStyle: styles.tabBarItem,
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Inicio',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              icon={<LayoutDashboard color={color} size={22} strokeWidth={focused ? 2.5 : 1.8} />}
+              color={color}
+              focused={focused}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="documents"
+        options={{
+          title: 'Documentos',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              icon={<FileText color={color} size={22} strokeWidth={focused ? 2.5 : 1.8} />}
+              color={color}
+              focused={focused}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="routes"
+        options={{
+          title: 'Rutas',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              icon={<Map color={color} size={22} strokeWidth={focused ? 2.5 : 1.8} />}
+              color={color}
+              focused={focused}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Perfil',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              icon={<User color={color} size={22} strokeWidth={focused ? 2.5 : 1.8} />}
+              color={color}
+              focused={focused}
+            />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: Colors.ui.tabBar,
+    borderTopWidth: 1,
+    borderTopColor: Colors.ui.tabBarBorder,
+    height: Platform.OS === 'ios' ? 82 : 62,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  tabBarLabel: {
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+    marginTop: 2,
+  },
+  tabBarItem: {
+    paddingVertical: 0,
+  },
+  tabIconWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+    borderRadius: 10,
+  },
+  tabIconWrapperActive: {
+    backgroundColor: Colors.background.peach,
+  },
+});
