@@ -43,6 +43,16 @@ function firestoreToRoute(docId: string, data: Record<string, any>): Route {
         lng: data.destinationLng ?? data.endLocation?.lng ?? 0,
       },
     },
+    stops: Array.isArray(data.stops)
+      ? data.stops.map((s: Record<string, any>) => ({
+          id: s.id ?? '',
+          name: s.name ?? '',
+          address: s.address ?? '',
+          coordinates: { lat: s.coordinates?.lat ?? 0, lng: s.coordinates?.lng ?? 0 },
+          estimatedArrival: s.estimatedArrival ?? undefined,
+          actualArrival: s.actualArrival ?? undefined,
+        }))
+      : undefined,
     distanceKm: data.distanceKm ?? 0,
     estimatedDurationMin: data.estimatedDurationMin ?? 0,
     actualStartTime: data.actualStartTime?.toDate?.()?.toISOString?.() ?? undefined,
