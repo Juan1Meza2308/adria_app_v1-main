@@ -52,20 +52,25 @@ const QUICK_ACTIONS = [
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { profile } = useAuthStore();
+  const { profile, driver } = useAuthStore();
   const { documents, fetchDocuments, isLoading: docsLoading } = useDocumentStore();
   const { routes, fetchRoutes, getActiveRoute, isLoading: routesLoading } = useRouteStore();
 
   const [refreshing, setRefreshing] = React.useState(false);
 
   useEffect(() => {
-    fetchDocuments();
-    fetchRoutes();
-  }, []);
+    if (driver?.id) {
+      fetchDocuments(driver.id);
+      fetchRoutes();
+    }
+  }, [driver?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchDocuments(), fetchRoutes()]);
+    await Promise.all([
+      driver?.id ? fetchDocuments(driver.id) : Promise.resolve(),
+      fetchRoutes(),
+    ]);
     setRefreshing(false);
   };
 

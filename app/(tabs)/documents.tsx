@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Search, Plus, FileText, ListFilter as Filter } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
+import { useAuthStore } from '../../store/authStore';
 import DocumentCard from '../../components/documents/DocumentCard';
 import EmptyState from '../../components/ui/EmptyState';
 import AppButton from '../../components/ui/AppButton';
@@ -30,16 +31,17 @@ const FILTERS: { label: string; value: 'all' | DocumentStatus }[] = [
 export default function DocumentsScreen() {
   const router = useRouter();
   const { documents, fetchDocuments, isLoading, filter, setFilter, getFilteredDocuments } = useDocumentStore();
+  const { driver } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (documents.length === 0) fetchDocuments();
-  }, []);
+    if (driver?.id && documents.length === 0) fetchDocuments(driver.id);
+  }, [driver?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchDocuments();
+    if (driver?.id) await fetchDocuments(driver.id);
     setRefreshing(false);
   };
 

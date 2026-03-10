@@ -1,16 +1,82 @@
 import { create } from 'zustand';
-import { TransportDocument, DocumentStatus } from '../types/document';
-import { mockDocuments } from '../data/mockData';
+import { TransportDocument, DocumentStatus, DangerousGood } from '../types/document';
+import { db } from '../lib/firebase';
 
 interface DocumentStore {
   documents: TransportDocument[];
   selectedDocument: TransportDocument | null;
   isLoading: boolean;
   filter: DocumentStatus | 'all';
-  fetchDocuments: () => Promise<void>;
+  fetchDocuments: (driverId: string) => Promise<void>;
   selectDocument: (doc: TransportDocument | null) => void;
   setFilter: (filter: DocumentStatus | 'all') => void;
   getFilteredDocuments: () => TransportDocument[];
+}
+
+async function fetchDangerousGoods(docId: string): Promise<DangerousGood[]> {
+  const snap = await db
+    .collection('transportDocuments')
+    .doc(docId)
+    .collection('dangerousGoods')
+    .get();
+
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      unNumber: data.unNumber ?? '',
+      name: data.properShippingName ?? data.name ?? '',
+      class: data.classDivision ?? data.class ?? '',
+      packingGroup: data.packingGroup ?? undefined,
+      quantity: data.quantity ?? 0,
+      unit: data.unit ?? 'kg',
+      weight: data.netWeight ?? data.weight ?? undefined,
+      flashPoint: data.flashPoint ?? undefined,
+    } as DangerousGood;
+  });
+}
+
+function firestoreToDocument(
+  docId: string,
+  data: Record<string, any>,
+  goods: DangerousGood[]
+): TransportDocument {
+  return {
+    id: docId,
+    documentNumber: data.documentNumber ?? '',
+    status: data.status ?? 'draft',
+    expeditor: {
+      name: data.shipperName ?? data.expeditorName ?? '',
+      address: data.shipperAddress ?? data.expeditorAddress ?? '',
+      city: data.shipperCity ?? '',
+      country: data.shipperCountry ?? 'ES',
+      contactName: data.shipperContact ?? undefined,
+      contactPhone: data.shipperPhone ?? undefined,
+      taxId: data.shipperTaxId ?? undefined,
+    },
+    recipient: {
+      name: data.consigneeName ?? data.recipientName ?? '',
+      address: data.consigneeAddress ?? data.recipientAddress ?? '',
+      city: data.consigneeCity ?? '',
+      country: data.consigneeCountry ?? 'ES',
+      contactName: data.consigneeContact ?? undefined,
+      contactPhone: data.consigneePhone ?? undefined,
+      taxId: data.consigneeTaxId ?? undefined,
+    },
+    driverId: data.driverId ?? '',
+    driverName: data.driverName ?? undefined,
+    companyId: data.companyId ?? undefined,
+    vehicleId: data.vehicleId ?? undefined,
+    vehiclePlate: data.vehiclePlate ?? undefined,
+    transportDate: data.transportDate?.toDate?.()?.toISOString?.() ?? data.transportDate ?? '',
+    dangerousGoods: goods,
+    signatureHash: data.signatureHash ?? undefined,
+    qrCodeData: data.qrCodeData ?? undefined,
+    signedAt: data.signedAt?.toDate?.()?.toISOString?.() ?? undefined,
+    createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    updatedAt: data.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    notes: data.notes ?? undefined,
+  };
 }
 
 export const useDocumentStore = create<DocumentStore>((set, get) => ({
@@ -19,14 +85,31 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
   isLoading: false,
   filter: 'all',
 
-  fetchDocuments: async () => {
+  fetchDocuments: async (driverId: string) => {
     set({ isLoading: true });
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    set({ documents: mockDocuments, isLoading: false });
+    try {
+      const snap = await db
+        .collection('transportDocuments')
+        .where('driverId', '==', driverId)
+        .orderBy('createdAt', 'desc')
+        .limit(50)
+        .get();
+
+      const docs = await Promise.all(
+        snap.docs.map(async (d) => {
+          const goods = await fetchDangerousGoods(d.id);
+          return firestoreToDocument(d.id, d.data(), goods);
+        })
+      );
+
+      set({ documents: docs, isLoading: false });
+    } catch (error) {
+      console.error('[documentStore] fetchDocuments error:', error);
+      set({ isLoading: false });
+    }
   },
 
   selectDocument: (doc) => set({ selectedDocument: doc }),
-
   setFilter: (filter) => set({ filter }),
 
   getFilteredDocuments: () => {
