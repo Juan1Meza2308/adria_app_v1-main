@@ -14,11 +14,17 @@ import {
 } from '../services/notificationService';
 
 function ServicesInitializer() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, initialize } = useAuthStore();
   const { register, incrementUnread } = useNotificationStore();
   const { syncTrackingState } = useLocationStore();
   const receivedSub = useRef<ReturnType<typeof addNotificationReceivedListener> | null>(null);
   const responseSub = useRef<ReturnType<typeof addNotificationResponseListener> | null>(null);
+
+  // Initialize Firebase Auth listener once on mount
+  useEffect(() => {
+    const unsubscribe = initialize();
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
