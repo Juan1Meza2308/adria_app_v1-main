@@ -16,7 +16,7 @@ interface AuthStore {
 
 async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: Driver | null }> {
   const userSnap = await db.collection('users').doc(uid).get();
-  if (!userSnap.exists) throw new Error('User document not found');
+  if (!userSnap.exists) throw new Error(`User document not found in Firestore for uid: ${uid}`);
 
   const data = userSnap.data()!;
   const profile: Profile = {
@@ -79,7 +79,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
             createdAt: firebaseUser.metadata.creationTime ?? new Date().toISOString(),
           };
           set({ user, profile, driver, isAuthenticated: true, isLoading: false });
-        } catch {
+        } catch (error) {
+          console.error('[Auth] fetchUserData failed for user:', error);
           set({ user: null, profile: null, driver: null, isAuthenticated: false, isLoading: false });
         }
       } else {
@@ -94,18 +95,20 @@ export const useAuthStore = create<AuthStore>((set) => ({
     try {
       await firebaseAuth.signInWithEmailAndPassword(email, password);
       // onAuthStateChanged fires and sets the rest of the state
-    } catch (error: any) {
+    } catch (error: unknown) {
       set({ isLoading: false });
-      const code = error?.code ?? '';
-      if (
-        code === 'auth/user-not-found' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/invalid-credential'
-      ) {
+      const code = (error as { code?: string })?.code ?? '';
+      if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
         throw new Error('Email o contraseña incorrectos');
       }
       if (code === 'auth/too-many-requests') {
         throw new Error('Demasiados intentos fallidos. Inténtalo más tarde.');
+      }
+      if (code === 'auth/user-disabled') {
+        throw new Error('Tu cuenta ha sido desactivada. Contacta con el administrador.');
+      }
+      if (code === 'auth/network-request-failed') {
+        throw new Error('Error de conexión. Verifica tu internet e inténtalo de nuevo.');
       }
       throw new Error('Error al iniciar sesión. Inténtalo de nuevo.');
     }
