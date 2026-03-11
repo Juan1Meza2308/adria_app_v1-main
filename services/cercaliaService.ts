@@ -1,11 +1,4 @@
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
-const PROXY_URL = `${SUPABASE_URL}/functions/v1/cercalia-proxy`;
-
-const defaultHeaders = {
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  'Content-Type': 'application/json',
-};
+import { cloudFunctions } from '../lib/firebase';
 
 export interface Coordinates {
   lat: number;
@@ -41,59 +34,28 @@ export interface GeocodeResult {
   type: string;
 }
 
+const calculateADRRoute = cloudFunctions.httpsCallable('calculateADRRoute');
+
 export async function calculateRoute(
   origin: Coordinates,
   destination: Coordinates,
   waypoints?: Coordinates[]
 ): Promise<CercaliaRouteResult> {
-  const params = new URLSearchParams({
-    cmd: 'route',
-    originLat: String(origin.lat),
-    originLng: String(origin.lng),
-    destLat: String(destination.lat),
-    destLng: String(destination.lng),
+  const result = await calculateADRRoute({
+    origin,
+    destination,
+    waypoints: waypoints ?? [],
   });
-
-  if (waypoints && waypoints.length > 0) {
-    params.set('waypoints', JSON.stringify(waypoints));
-  }
-
-  const res = await fetch(`${PROXY_URL}?${params}`, { headers: defaultHeaders });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error ?? `Cercalia route error ${res.status}`);
-  }
-  return res.json();
+  return result.data as CercaliaRouteResult;
 }
 
-export async function geocode(
-  address: string,
-  country = 'es'
-): Promise<GeocodeResult[]> {
-  const params = new URLSearchParams({ cmd: 'geocode', address, country });
-  const res = await fetch(`${PROXY_URL}?${params}`, { headers: defaultHeaders });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error ?? `Cercalia geocode error ${res.status}`);
-  }
-  const data = await res.json();
-  return data.results ?? [];
+// Geocoding not available as Cloud Function yet — placeholder
+export async function geocode(address: string, _country = 'es'): Promise<GeocodeResult[]> {
+  console.warn('[cercaliaService] geocode not yet available via Cloud Function');
+  return [];
 }
 
-export async function reverseGeocode(
-  lat: number,
-  lng: number
-): Promise<GeocodeResult | null> {
-  const params = new URLSearchParams({
-    cmd: 'reversegeocode',
-    lat: String(lat),
-    lng: String(lng),
-  });
-  const res = await fetch(`${PROXY_URL}?${params}`, { headers: defaultHeaders });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error ?? `Cercalia reversegeocode error ${res.status}`);
-  }
-  const data = await res.json();
-  return data.result ?? null;
+export async function reverseGeocode(_lat: number, _lng: number): Promise<GeocodeResult | null> {
+  console.warn('[cercaliaService] reverseGeocode not yet available via Cloud Function');
+  return null;
 }
