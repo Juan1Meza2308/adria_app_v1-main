@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import firestore from '@react-native-firebase/firestore';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -29,21 +30,21 @@ export async function registerPushToken(userId: string): Promise<string | null> 
   if (!granted) return null;
 
   try {
-    const tokenData = await Notifications.getExpoPushTokenAsync();
+    // getDevicePushTokenAsync returns the native FCM token (Android) or APNs token (iOS)
+    // This is what Firebase Cloud Messaging uses for push delivery
+    const tokenData = await Notifications.getDevicePushTokenAsync();
     const token = tokenData.data;
 
-    await supabase.from('push_tokens').upsert(
-      {
-        user_id: userId,
-        token,
-        platform: Platform.OS,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id,token' }
-    );
+    // Store FCM token in Firestore users/{uid} so Cloud Functions can send pushes
+    await db.collection('users').doc(userId).update({
+      fcmToken: token,
+      fcmTokenPlatform: Platform.OS,
+      fcmTokenUpdatedAt: firestore.FieldValue.serverTimestamp(),
+    });
 
     return token;
-  } catch {
+  } catch (error) {
+    console.error('[notificationService] registerPushToken error:', error);
     return null;
   }
 }
