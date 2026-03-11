@@ -15,8 +15,8 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
-# firebase native config (downloaded from Firebase Console — never commit)
-google-services.json
+# firebase native config — iOS plist contains sensitive signing info, keep private
+# google-services.json is safe to commit (security via Firestore rules, not this file)
 GoogleService-Info.plist
 
 # metro
