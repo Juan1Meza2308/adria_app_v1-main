@@ -12,7 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, CircleCheck, TriangleAlert, Circle as XCircle, Shield, RefreshCw, Camera, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
-import { analyzeSignageWithGemini, saveSignageValidation } from '../../services/signageService';
+import { analyzeAndSaveSignage } from '../../services/signageService';
 import { useRouteStore } from '../../store/routeStore';
 import { useAuthStore } from '../../store/authStore';
 import {
@@ -159,11 +159,15 @@ export default function SignageResultScreen() {
     setError(null);
     setSaved(false);
     try {
-      const geminiResult = await analyzeSignageWithGemini(imageBase64, currentPosition);
+      const geminiResult = await analyzeAndSaveSignage(
+        imageBase64,
+        currentPosition,
+        routeId ?? '',
+        user?.id ?? ''
+      );
       setResult(geminiResult);
 
-      if (routeId && user?.id) {
-        await saveSignageValidation(routeId, user.id, currentPosition, geminiResult);
+      if (routeId) {
         const cfg = ResultConfig(geminiResult.result);
         updateSignageResult(routeId, cfg.signageStatus, geminiResult.score);
         setSaved(true);
