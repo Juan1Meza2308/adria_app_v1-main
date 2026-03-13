@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { TransportDocument, DocumentStatus, DangerousGood } from '../types/document';
 import { db } from '../lib/firebase';
+import { collection, query, where, orderBy, limit, getDocs, doc } from '@react-native-firebase/firestore';
 
 interface DocumentStore {
   documents: TransportDocument[];
@@ -14,11 +15,8 @@ interface DocumentStore {
 }
 
 async function fetchDangerousGoods(docId: string): Promise<DangerousGood[]> {
-  const snap = await db
-    .collection('transportDocuments')
-    .doc(docId)
-    .collection('dangerousGoods')
-    .get();
+  const subColRef = collection(db, 'transportDocuments', docId, 'dangerousGoods');
+  const snap = await getDocs(subColRef);
 
   return snap.docs.map((d) => {
     const data = d.data();
@@ -88,12 +86,13 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
   fetchDocuments: async (driverId: string) => {
     set({ isLoading: true });
     try {
-      const snap = await db
-        .collection('transportDocuments')
-        .where('driverId', '==', driverId)
-        .orderBy('createdAt', 'desc')
-        .limit(50)
-        .get();
+      const q = query(
+        collection(db, 'transportDocuments'),
+        where('driverId', '==', driverId),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+      const snap = await getDocs(q);
 
       const docs = await Promise.all(
         snap.docs.map(async (d) => {

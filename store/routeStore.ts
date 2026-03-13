@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/route';
 import { db } from '../lib/firebase';
+import { collection, query, where, orderBy, limit, getDocs } from '@react-native-firebase/firestore';
 import { calculateRoute } from '../services/cercaliaService';
 
 interface RouteStore {
@@ -81,12 +82,13 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
   fetchRoutes: async (driverId: string) => {
     set({ isLoading: true });
     try {
-      const snap = await db
-        .collection('routes')
-        .where('driverId', '==', driverId)
-        .orderBy('createdAt', 'desc')
-        .limit(30)
-        .get();
+      const q = query(
+        collection(db, 'routes'),
+        where('driverId', '==', driverId),
+        orderBy('createdAt', 'desc'),
+        limit(30)
+      );
+      const snap = await getDocs(q);
 
       const routes = snap.docs.map((d) => firestoreToRoute(d.id, d.data()));
       set({ routes, isLoading: false });

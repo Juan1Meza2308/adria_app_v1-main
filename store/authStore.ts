@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { User, Profile, Driver } from '../types/auth';
 import { firebaseAuth, db } from '../lib/firebase';
+import { collection, query, where, limit, getDocs, doc, getDoc } from '@react-native-firebase/firestore';
 
 interface AuthStore {
   user: User | null;
@@ -15,7 +16,7 @@ interface AuthStore {
 }
 
 async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: Driver | null }> {
-  const userSnap = await db.collection('users').doc(uid).get();
+  const userSnap = await getDoc(doc(db, 'users', uid));
   if (!userSnap.exists) throw new Error(`User document not found in Firestore for uid: ${uid}`);
 
   const data = userSnap.data()!;
@@ -29,11 +30,9 @@ async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: D
     companyId: data.companyId ?? undefined,
   };
 
-  const driverQuery = await db
-    .collection('drivers')
-    .where('userId', '==', uid)
-    .limit(1)
-    .get();
+  const driverQuery = await getDocs(
+    query(collection(db, 'drivers'), where('userId', '==', uid), limit(1))
+  );
 
   let driver: Driver | null = null;
   if (!driverQuery.empty) {
