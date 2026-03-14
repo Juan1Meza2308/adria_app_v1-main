@@ -10,5 +10,5 @@ export default function Index() {
     return <View style={{ flex: 1 }} />;
   }
 
-  return <Redirect href={isAuthenticated ? '/(tabs)' : '/(auth)/login'} />;
+  return <Redirect href={isAuthenticated ? '/(tabs)' : '/(auth)/onboarding'} />;
 }
