@@ -188,9 +188,10 @@ function InstructionsPanel({ instructions }: { instructions: { text: string; dis
 export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { routes, calculateCercaliaRoute, calculatingRouteId } = useRouteStore();
+  const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute } = useRouteStore();
   const { currentLat, currentLng } = useLocationStore();
   const [routeError, setRouteError] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   const route = routes.find((r) => r.id === id);
 
@@ -425,11 +426,20 @@ export default function RouteDetailScreen() {
 
           {isActive && (
             <AppButton
-              label="Compartir ruta"
-              onPress={() => {
-                Share.share({
-                  message: `Sigue mi ruta ADR en tiempo real en ADRIA.\nEnlace seguro: https://adriaapp.com/route/share/live-${route.id}`,
-                });
+              label={sharing ? 'Generando enlace...' : 'Compartir ruta'}
+              isLoading={sharing}
+              onPress={async () => {
+                setSharing(true);
+                try {
+                  const url = await shareRoute(route.id);
+                  await Share.share({
+                    message: `Sigue mi ruta ADR en tiempo real en ADRIA.\nEnlace seguro: ${url}`,
+                  });
+                } catch {
+                  // share cancelled or failed
+                } finally {
+                  setSharing(false);
+                }
               }}
               variant="outline"
               fullWidth

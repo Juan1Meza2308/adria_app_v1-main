@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/route';
 import { db } from '../lib/firebase';
-import { collection, query, where, orderBy, limit, getDocs } from '@react-native-firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, doc, setDoc, updateDoc } from '@react-native-firebase/firestore';
 import { calculateRoute } from '../services/cercaliaService';
+import { useAuthStore } from './authStore';
 
 interface RouteStore {
   routes: Route[];
@@ -18,6 +19,7 @@ interface RouteStore {
   calculateCercaliaRoute: (routeId: string) => Promise<void>;
   updateRoutePosition: (routeId: string, lat: number, lng: number) => void;
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
+  shareRoute: (routeId: string) => Promise<string>;
 }
 
 function firestoreToRoute(docId: string, data: Record<string, any>): Route {
@@ -161,5 +163,39 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
         r.id === routeId ? { ...r, signageStatus: status, signageScore: score } : r
       ),
     }));
+  },
+
+  shareRoute: async (routeId: string) => {
+    const { user, driver } = useAuthStore.getState();
+    if (!user) throw new Error('No autenticado');
+
+    const token = `${routeId.substring(0, 6)}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 8)}`;
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const sharedRef = doc(collection(db, 'sharedRoutes'));
+    await setDoc(sharedRef, {
+      routeId,
+      driverId: driver?.id ?? '',
+      token,
+      createdBy: user.id,
+      createdAt: new Date(),
+      expiresAt,
+      isActive: true,
+    });
+
+    const routeRef = doc(db, 'routes', routeId);
+    await updateDoc(routeRef, {
+      sharingLocation: true,
+      sharedToken: token,
+      updatedAt: new Date(),
+    });
+
+    set((state) => ({
+      routes: state.routes.map((r) =>
+        r.id === routeId ? { ...r, sharingLocation: true, sharedToken: token } : r
+      ),
+    }));
+
+    return `https://adriaapp.com/route/share/${token}`;
   },
 }));

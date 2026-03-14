@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,17 +8,150 @@ import {
   Platform,
   TouchableOpacity,
   Alert,
+  Modal,
+  TextInput,
+  FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Building2, MapPin, Package, FileText, CheckCircle2 } from 'lucide-react-native';
+import { ChevronLeft, Building2, MapPin, Package, CheckCircle2, Search, X, Plus, Trash2 } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { DangerousGood } from '../../types/document';
+import { db } from '../../lib/firebase';
+import { collection, query, where, orderBy, limit, getDocs } from '@react-native-firebase/firestore';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+
+interface UNMaterial {
+  unNumber: string;
+  nameEs: string;
+  class: string;
+  packingGroup: string | null;
+}
+
+async function searchUnMaterials(text: string): Promise<UNMaterial[]> {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+
+  try {
+    const q = query(
+      collection(db, 'unMaterials'),
+      where('unNumber', '>=', trimmed),
+      where('unNumber', '<=', trimmed + '\uf8ff'),
+      orderBy('unNumber'),
+      limit(20)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        unNumber: data.unNumber ?? d.id,
+        nameEs: data.nameEs ?? data.name ?? '',
+        class: data.class ?? '',
+        packingGroup: data.packingGroup ?? null,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function UNSelectorModal({
+  visible,
+  onClose,
+  onSelect,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (material: UNMaterial) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<UNMaterial[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = useCallback(async (text: string) => {
+    setSearch(text);
+    if (text.length < 1) {
+      setResults([]);
+      return;
+    }
+    setLoading(true);
+    const found = await searchUnMaterials(text);
+    setResults(found);
+    setLoading(false);
+  }, []);
+
+  const handleClose = () => {
+    setSearch('');
+    setResults([]);
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
+      <SafeAreaView style={styles.modalRoot} edges={['top']}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>Buscar materia UN</Text>
+          <TouchableOpacity onPress={handleClose} style={styles.modalClose}>
+            <X color={Colors.text.primary} size={22} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.searchBox}>
+          <Search color={Colors.text.tertiary} size={18} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Número UN (ej: 1203)"
+            placeholderTextColor={Colors.text.tertiary}
+            value={search}
+            onChangeText={handleSearch}
+            keyboardType="default"
+            autoFocus
+          />
+          {loading && <ActivityIndicator size="small" color={Colors.orange.dark} />}
+        </View>
+
+        <FlatList
+          data={results}
+          keyExtractor={(item) => item.unNumber}
+          contentContainerStyle={styles.resultsList}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            search.length > 0 && !loading ? (
+              <Text style={styles.noResults}>No se encontraron materias para "{search}"</Text>
+            ) : search.length === 0 ? (
+              <Text style={styles.noResults}>Escribe un número UN para buscar (ej: 1203, 1090)</Text>
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.resultItem}
+              onPress={() => {
+                onSelect(item);
+                handleClose();
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.unBadgeSmall}>
+                <Text style={styles.unTextSmall}>UN {item.unNumber}</Text>
+              </View>
+              <View style={styles.resultInfo}>
+                <Text style={styles.resultName} numberOfLines={2}>{item.nameEs || '—'}</Text>
+                <Text style={styles.resultMeta}>
+                  Clase {item.class}{item.packingGroup ? ` · GE ${item.packingGroup}` : ''}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        />
+      </SafeAreaView>
+    </Modal>
+  );
+}
 
 export default function CreateDocumentScreen() {
   const router = useRouter();
@@ -27,6 +160,7 @@ export default function CreateDocumentScreen() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [goods, setGoods] = useState<Omit<DangerousGood, 'id'>[]>([]);
+  const [showUNModal, setShowUNModal] = useState(false);
 
   const [formData, setFormData] = useState({
     expeditorName: '',
@@ -55,15 +189,22 @@ export default function CreateDocumentScreen() {
     if (step < 3) setStep(step + 1);
   };
 
-  const handleAddGood = () => {
-    setGoods([...goods, {
-      unNumber: 'UN 1202',
-      name: 'GASÓLEO o COMBUSTIBLE PARA MOTORES DIESEL',
-      class: '3',
-      packingGroup: 'III',
-      quantity: 1000,
-      unit: 'Litros'
-    }]);
+  const handleSelectMaterial = (material: UNMaterial) => {
+    setGoods((prev) => [
+      ...prev,
+      {
+        unNumber: `UN ${material.unNumber}`,
+        name: material.nameEs,
+        class: material.class,
+        packingGroup: material.packingGroup ?? undefined,
+        quantity: 1000,
+        unit: 'kg',
+      },
+    ]);
+  };
+
+  const handleRemoveGood = (index: number) => {
+    setGoods((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handlePrev = () => {
@@ -85,7 +226,7 @@ export default function CreateDocumentScreen() {
         vehiclePlate: formData.vehiclePlate,
         transportDate: formData.transportDate,
       }, goods);
-      
+
       Alert.alert('Éxito', 'Documento creado correctamente', [
         { text: 'Aceptar', onPress: () => router.replace('/(tabs)/documents') }
       ]);
@@ -118,7 +259,7 @@ export default function CreateDocumentScreen() {
 
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          
+
           {step === 1 && (
             <View style={styles.stepContent}>
               <View style={styles.sectionHeader}>
@@ -167,27 +308,39 @@ export default function CreateDocumentScreen() {
                 <Package color={Colors.orange.dark} size={20} />
                 <Text style={styles.sectionTitle}>Mercancías Peligrosas</Text>
               </View>
-              
+
               {goods.length === 0 ? (
                 <View style={styles.emptyGoods}>
-                  <FileText color={Colors.text.secondary} size={32} />
+                  <Package color={Colors.text.secondary} size={32} />
                   <Text style={styles.emptyGoodsTitle}>No hay mercancías agregadas</Text>
-                  <Text style={styles.emptyGoodsSub}>Debes añadir al menos una materia peligrosa por su número UN.</Text>
-                  <AppButton label="Añadir mercancía" onPress={handleAddGood} variant="outline" style={{ marginTop: Spacing.md }} />
+                  <Text style={styles.emptyGoodsSub}>Añade materias peligrosas buscando por número UN.</Text>
                 </View>
               ) : (
-                <View>
+                <View style={styles.goodsList}>
                   {goods.map((item, idx) => (
-                    <View key={idx} style={styles.mockGoodCard}>
-                      <View style={styles.unBadge}><Text style={styles.unText}>{item.unNumber}</Text></View>
+                    <View key={idx} style={styles.goodCard}>
+                      <View style={styles.goodCardHeader}>
+                        <View style={styles.unBadge}><Text style={styles.unText}>{item.unNumber}</Text></View>
+                        <TouchableOpacity onPress={() => handleRemoveGood(idx)} style={styles.removeBtn}>
+                          <Trash2 color={Colors.status.error} size={16} />
+                        </TouchableOpacity>
+                      </View>
                       <Text style={styles.goodName}>{item.name}</Text>
-                      <Text style={styles.goodDetail}>Clase {item.class}{item.packingGroup ? `, GE ${item.packingGroup}` : ''}</Text>
-                      <Text style={styles.goodDetail}>{item.quantity} {item.unit}</Text>
+                      <Text style={styles.goodDetail}>
+                        Clase {item.class}{item.packingGroup ? `, GE ${item.packingGroup}` : ''}
+                        {` · ${item.quantity} ${item.unit}`}
+                      </Text>
                     </View>
                   ))}
-                  <AppButton label="Añadir otra mercancía" onPress={handleAddGood} variant="outline" style={{ marginTop: Spacing.lg }} />
                 </View>
               )}
+
+              <TouchableOpacity style={styles.addGoodBtn} onPress={() => setShowUNModal(true)} activeOpacity={0.8}>
+                <Plus color={Colors.orange.dark} size={18} />
+                <Text style={styles.addGoodText}>
+                  {goods.length === 0 ? 'Añadir mercancía peligrosa' : 'Añadir otra mercancía'}
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -211,7 +364,7 @@ export default function CreateDocumentScreen() {
                 placeholder="AAAA-MM-DD"
                 required
               />
-              
+
               <View style={styles.summaryBlock}>
                 <Text style={styles.summaryTitle}>Resumen</Text>
                 <Text style={styles.summaryItem}>• Expedidor: {formData.expeditorName || '—'}</Text>
@@ -234,6 +387,12 @@ export default function CreateDocumentScreen() {
           size="lg"
         />
       </View>
+
+      <UNSelectorModal
+        visible={showUNModal}
+        onClose={() => setShowUNModal(false)}
+        onSelect={handleSelectMaterial}
+      />
     </View>
   );
 }
@@ -272,16 +431,62 @@ const styles = StyleSheet.create({
   stepContent: { gap: 0 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.md },
   sectionTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  emptyGoods: { alignItems: 'center', padding: Spacing.xl, backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border.light, borderStyle: 'dashed' },
+  emptyGoods: {
+    alignItems: 'center', padding: Spacing.xl,
+    backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl,
+    borderWidth: 1, borderColor: Colors.border.light, borderStyle: 'dashed',
+    marginBottom: Spacing.lg,
+  },
   emptyGoodsTitle: { fontSize: FontSize.base, fontWeight: FontWeight.bold, marginTop: Spacing.sm, color: Colors.text.primary },
   emptyGoodsSub: { fontSize: FontSize.sm, color: Colors.text.secondary, textAlign: 'center', marginTop: 4 },
-  mockGoodCard: { marginTop: Spacing.xl, width: '100%', backgroundColor: Colors.background.peach, padding: Spacing.base, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.orange.light },
-  unBadge: { alignSelf: 'flex-start', backgroundColor: Colors.orange.dark, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm, marginBottom: 8 },
+  goodsList: { gap: Spacing.sm, marginBottom: Spacing.md },
+  goodCard: {
+    backgroundColor: Colors.background.peach, padding: Spacing.base,
+    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.orange.light,
+  },
+  goodCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  unBadge: { alignSelf: 'flex-start', backgroundColor: Colors.orange.dark, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm },
   unText: { color: '#fff', fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  removeBtn: { padding: 4 },
   goodName: { fontSize: FontSize.md, fontWeight: FontWeight.bold, color: Colors.text.primary },
   goodDetail: { fontSize: FontSize.sm, color: Colors.text.secondary, marginTop: 2 },
+  addGoodBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: Spacing.sm, paddingVertical: Spacing.md,
+    borderRadius: Radius.xl, borderWidth: 1.5, borderColor: Colors.orange.dark,
+    borderStyle: 'dashed', marginTop: Spacing.sm,
+  },
+  addGoodText: { fontSize: FontSize.base, fontWeight: FontWeight.semibold, color: Colors.orange.dark },
   summaryBlock: { backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl, padding: Spacing.base, borderWidth: 1, borderColor: Colors.border.light, marginTop: Spacing.lg },
   summaryTitle: { fontSize: FontSize.base, fontWeight: FontWeight.bold, color: Colors.text.primary, marginBottom: Spacing.sm },
   summaryItem: { fontSize: FontSize.sm, color: Colors.text.secondary, lineHeight: 22 },
   footer: { padding: Spacing.xl, backgroundColor: Colors.background.cream, borderTopWidth: 1, borderTopColor: Colors.border.light },
+  // Modal styles
+  modalRoot: { flex: 1, backgroundColor: Colors.background.cream },
+  modalHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: Spacing.base, paddingVertical: Spacing.md,
+    borderBottomWidth: 1, borderBottomColor: Colors.border.light,
+  },
+  modalTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  modalClose: { padding: Spacing.xs },
+  searchBox: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    margin: Spacing.base, backgroundColor: '#fff',
+    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border.default,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+  },
+  searchInput: { flex: 1, fontSize: FontSize.base, color: Colors.text.primary, paddingVertical: 4 },
+  resultsList: { paddingHorizontal: Spacing.base, paddingBottom: Spacing['4xl'], gap: Spacing.sm },
+  noResults: { fontSize: FontSize.sm, color: Colors.text.tertiary, textAlign: 'center', marginTop: Spacing.xl, lineHeight: 22 },
+  resultItem: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    backgroundColor: '#fff', borderRadius: Radius.lg,
+    padding: Spacing.md, borderWidth: 1, borderColor: Colors.border.light,
+  },
+  unBadgeSmall: { backgroundColor: Colors.orange.dark, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.md, minWidth: 60, alignItems: 'center' },
+  unTextSmall: { color: '#fff', fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  resultInfo: { flex: 1 },
+  resultName: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, color: Colors.text.primary },
+  resultMeta: { fontSize: FontSize.xs, color: Colors.text.secondary, marginTop: 2 },
 });

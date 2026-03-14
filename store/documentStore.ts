@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { TransportDocument, DocumentStatus, DangerousGood } from '../types/document';
 import { db } from '../lib/firebase';
-import { collection, query, where, orderBy, limit, getDocs, doc, setDoc } from '@react-native-firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, doc, setDoc, updateDoc } from '@react-native-firebase/firestore';
 import { useAuthStore } from './authStore';
 
 interface DocumentStore {
@@ -14,6 +14,7 @@ interface DocumentStore {
   setFilter: (filter: DocumentStatus | 'all') => void;
   getFilteredDocuments: () => TransportDocument[];
   createDocument: (data: Partial<TransportDocument>, goods: Omit<DangerousGood, 'id'>[]) => Promise<void>;
+  signDocument: (docId: string, signatureHash: string) => Promise<void>;
 }
 
 async function fetchDangerousGoods(docId: string): Promise<DangerousGood[]> {
@@ -139,6 +140,7 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
         driverId: user.id,
         driverName: profile?.fullName || '',
         companyId: driver?.companyId || null,
+        createdBy: user.id,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -161,5 +163,24 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
       set({ isLoading: false });
       throw error;
     }
+  },
+
+  signDocument: async (docId: string, signatureHash: string) => {
+    const docRef = doc(db, 'transportDocuments', docId);
+    const signedAt = new Date();
+    await updateDoc(docRef, {
+      signatureHash,
+      qrCodeData: `ADR-SIGN:${signatureHash}`,
+      signedAt,
+      status: 'signed',
+      updatedAt: signedAt,
+    });
+    set((state) => ({
+      documents: state.documents.map((d) =>
+        d.id === docId
+          ? { ...d, signatureHash, qrCodeData: `ADR-SIGN:${signatureHash}`, signedAt: signedAt.toISOString(), status: 'signed' as DocumentStatus }
+          : d
+      ),
+    }));
   },
 }));

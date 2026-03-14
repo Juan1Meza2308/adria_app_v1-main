@@ -199,7 +199,7 @@ export default function DocumentDetailScreen() {
             />
             <AppButton
               label="Firmar documento"
-              onPress={() => {}}
+              onPress={() => router.push({ pathname: '/document/sign', params: { id: doc.id } } as any)}
               fullWidth
               size="lg"
               icon={<FileSignature color="#fff" size={18} />}

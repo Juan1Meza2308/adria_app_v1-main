@@ -1,20 +1,100 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, FileText, CheckCircle2, AlertTriangle, UploadCloud } from 'lucide-react-native';
+import { ChevronLeft, FileText, CheckCircle2, AlertTriangle, Clock, UploadCloud } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
-import AppButton from '../../components/ui/AppButton';
+import { useAuthStore } from '../../store/authStore';
 
-const MOCK_DOCS = [
-  { id: '1', name: 'Permiso de Conducir (C/E)', expiry: '2028-05-12', valid: true },
-  { id: '2', name: 'Certificado ADR', expiry: '2025-01-10', valid: false }, // Caducado
-  { id: '3', name: 'CAP (Cualificador)', expiry: '2029-11-20', valid: true },
-];
+function isExpired(dateStr?: string): boolean {
+  if (!dateStr) return false;
+  return new Date(dateStr) < new Date();
+}
+
+function isExpiringSoon(dateStr?: string): boolean {
+  if (!dateStr) return false;
+  const expiry = new Date(dateStr);
+  const now = new Date();
+  const thirtyDays = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  return expiry >= now && expiry <= thirtyDays;
+}
+
+function formatDate(dateStr?: string): string {
+  if (!dateStr) return 'Sin fecha';
+  return new Date(dateStr).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+interface DocItem {
+  id: string;
+  name: string;
+  number?: string;
+  expiry?: string;
+  status: 'valid' | 'expiring' | 'expired' | 'missing';
+}
 
 export default function ProfileDocumentsScreen() {
   const router = useRouter();
+  const { driver } = useAuthStore();
+
+  const buildStatus = (expiry?: string, number?: string): DocItem['status'] => {
+    if (!number && !expiry) return 'missing';
+    if (isExpired(expiry)) return 'expired';
+    if (isExpiringSoon(expiry)) return 'expiring';
+    return 'valid';
+  };
+
+  const docs: DocItem[] = [
+    {
+      id: 'license',
+      name: 'Permiso de Conducir',
+      number: driver?.licenseNumber,
+      expiry: driver?.licenseExpiry,
+      status: buildStatus(driver?.licenseExpiry, driver?.licenseNumber),
+    },
+    {
+      id: 'adr',
+      name: 'Certificado ADR',
+      number: driver?.adrCertNumber,
+      expiry: driver?.adrCertExpiry,
+      status: buildStatus(driver?.adrCertExpiry, driver?.adrCertNumber),
+    },
+    {
+      id: 'cap',
+      name: 'Certificado CAP',
+      number: driver?.capCertNumber,
+      expiry: driver?.capCertExpiry,
+      status: buildStatus(driver?.capCertExpiry, driver?.capCertNumber),
+    },
+  ];
+
+  const statusConfig: Record<DocItem['status'], { icon: React.ReactNode; label: string; labelColor: string; cardBg?: string; cardBorder?: string; borderStyle?: 'solid' | 'dashed' }> = {
+    valid: {
+      icon: <CheckCircle2 color={Colors.status.success} size={22} />,
+      label: 'Al día',
+      labelColor: Colors.status.success,
+    },
+    expiring: {
+      icon: <Clock color={Colors.status.warning} size={22} />,
+      label: 'Próximo a vencer',
+      labelColor: Colors.status.warning,
+      cardBg: Colors.status.warningBg,
+      cardBorder: Colors.status.warningBorder,
+    },
+    expired: {
+      icon: <AlertTriangle color={Colors.status.error} size={22} />,
+      label: 'Vencido',
+      labelColor: Colors.status.error,
+      cardBg: Colors.status.errorBg,
+      cardBorder: Colors.status.errorBorder,
+    },
+    missing: {
+      icon: <FileText color={Colors.text.tertiary} size={22} />,
+      label: 'Sin datos',
+      labelColor: Colors.text.tertiary,
+      borderStyle: 'dashed',
+    },
+  };
 
   return (
     <View style={styles.root}>
@@ -26,37 +106,41 @@ export default function ProfileDocumentsScreen() {
       </SafeAreaView>
 
       <FlatList
-        data={MOCK_DOCS}
+        data={docs}
         contentContainerStyle={styles.scrollContent}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={[styles.docCard, !item.valid && styles.docCardError]}>
-            <View style={styles.docInfo}>
-              <Text style={styles.docName}>{item.name}</Text>
-              <Text style={styles.docSub}>Vencimiento: {new Date(item.expiry).toLocaleDateString()}</Text>
+        renderItem={({ item }) => {
+          const cfg = statusConfig[item.status];
+          return (
+            <View style={[
+              styles.docCard,
+              cfg.cardBg ? { backgroundColor: cfg.cardBg } : {},
+              cfg.cardBorder ? { borderColor: cfg.cardBorder } : {},
+              cfg.borderStyle === 'dashed' ? { borderStyle: 'dashed' } : {},
+            ]}>
+              <View style={styles.docLeft}>
+                <View style={styles.docIconBox}>{cfg.icon}</View>
+                <View style={styles.docInfo}>
+                  <Text style={styles.docName}>{item.name}</Text>
+                  {item.number ? (
+                    <Text style={styles.docNumber}>Nº: {item.number}</Text>
+                  ) : null}
+                  <Text style={styles.docSub}>
+                    {item.expiry ? `Vence: ${formatDate(item.expiry)}` : 'Sin fecha de vencimiento'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.statusLabel, { color: cfg.labelColor }]}>{cfg.label}</Text>
             </View>
-            <View style={styles.statusBox}>
-              {item.valid ? (
-                <>
-                  <CheckCircle2 color={Colors.status.success} size={20} />
-                  <Text style={styles.statusOkText}>Al día</Text>
-                </>
-              ) : (
-                <>
-                  <AlertTriangle color={Colors.status.error} size={20} />
-                  <Text style={styles.statusErrorText}>Vencido</Text>
-                </>
-              )}
-            </View>
-          </View>
-        )}
-
+          );
+        }}
         ListFooterComponent={
           <View style={styles.uploadBox}>
             <UploadCloud color={Colors.orange.dark} size={32} />
-            <Text style={styles.uploadTitle}>Añadir documento</Text>
-            <Text style={styles.uploadSub}>Sube tu revalidación o un título nuevo en formato PDF/JPG.</Text>
-            <AppButton label="Subir archivo..." onPress={() => {}} size="sm" style={{ marginTop: Spacing.md }} />
+            <Text style={styles.uploadTitle}>Actualizar documentos</Text>
+            <Text style={styles.uploadSub}>
+              Para actualizar tus habilitaciones, contacta con tu empresa o el administrador de la plataforma.
+            </Text>
           </View>
         }
       />
@@ -69,20 +153,38 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: Spacing.base, paddingVertical: Spacing.md,
-    backgroundColor: Colors.background.cream, borderBottomWidth: 1, borderBottomColor: Colors.border.light
+    backgroundColor: Colors.background.cream, borderBottomWidth: 1, borderBottomColor: Colors.border.light,
   },
   backBtn: { padding: Spacing.xs, marginRight: Spacing.xs },
   headerTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
   scrollContent: { padding: Spacing.lg, paddingBottom: Spacing['4xl'], gap: Spacing.md },
-  docCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border.light },
-  docCardError: { borderColor: Colors.status.errorBorder, backgroundColor: Colors.status.errorBg },
+  docCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#fff', borderRadius: Radius.lg,
+    padding: Spacing.md, borderWidth: 1, borderColor: Colors.border.light,
+    gap: Spacing.md,
+  },
+  docLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  docIconBox: {
+    width: 40, height: 40, borderRadius: Radius.md,
+    backgroundColor: Colors.background.beige,
+    alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
   docInfo: { flex: 1 },
   docName: { fontSize: FontSize.base, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  docSub: { fontSize: FontSize.sm, color: Colors.text.secondary, marginTop: 4 },
-  statusBox: { alignItems: 'center', justifyContent: 'center', marginLeft: Spacing.md },
-  statusOkText: { fontSize: FontSize.xs, color: Colors.status.success, fontWeight: FontWeight.bold, marginTop: 4 },
-  statusErrorText: { fontSize: FontSize.xs, color: Colors.status.error, fontWeight: FontWeight.bold, marginTop: 4 },
-  uploadBox: { alignItems: 'center', backgroundColor: Colors.background.peach, padding: Spacing.xl, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.orange.light, borderStyle: 'dashed', marginTop: Spacing.xl },
+  docNumber: {
+    fontSize: FontSize.xs, color: Colors.text.secondary, marginTop: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Courier New' : 'monospace',
+  },
+  docSub: { fontSize: FontSize.sm, color: Colors.text.secondary, marginTop: 2 },
+  statusLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, flexShrink: 0, textAlign: 'right', maxWidth: 80 },
+  uploadBox: {
+    alignItems: 'center', backgroundColor: Colors.background.peach,
+    padding: Spacing.xl, borderRadius: Radius.xl,
+    borderWidth: 1, borderColor: Colors.orange.light, borderStyle: 'dashed',
+    marginTop: Spacing.xl,
+  },
   uploadTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary, marginTop: Spacing.sm },
-  uploadSub: { fontSize: FontSize.sm, color: Colors.text.secondary, textAlign: 'center', marginTop: 4 },
+  uploadSub: { fontSize: FontSize.sm, color: Colors.text.secondary, textAlign: 'center', marginTop: 4, lineHeight: 20 },
 });
