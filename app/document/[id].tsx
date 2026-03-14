@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone, Camera } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
@@ -188,6 +188,15 @@ export default function DocumentDetailScreen() {
 
         {doc.status === 'pending' && (
           <View style={styles.ctaBlock}>
+            <AppButton
+              label="Digitalizar documento"
+              onPress={() => router.push({ pathname: '/document/digitize', params: { documentId: doc.id } } as any)}
+              variant="outline"
+              fullWidth
+              size="lg"
+              icon={<Camera color={Colors.orange.dark} size={18} />}
+              style={{ marginBottom: Spacing.sm }}
+            />
             <AppButton
               label="Firmar documento"
               onPress={() => {}}

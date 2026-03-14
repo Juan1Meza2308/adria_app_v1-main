@@ -65,7 +65,7 @@ export default function DocumentsScreen() {
           </View>
           <AppButton
             label="Nuevo"
-            onPress={() => {}}
+            onPress={() => router.push('/document/create')}
             size="sm"
             icon={<Plus color="#fff" size={14} />}
           />
