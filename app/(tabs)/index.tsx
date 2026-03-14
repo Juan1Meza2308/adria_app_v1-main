@@ -32,7 +32,7 @@ const QUICK_ACTIONS = [
   {
     id: 'scan',
     icon: <Camera color={Colors.status.info} size={22} strokeWidth={2} />,
-    label: 'Escanear doc',
+    label: 'Escanear IA',
     bg: Colors.status.infoBg,
   },
   {
@@ -172,6 +172,10 @@ export default function DashboardScreen() {
                     }
                   } else if (action.id === 'route') {
                     router.push('/(tabs)/routes');
+                  } else if (action.id === 'scan') {
+                    router.push('/document/digitize' as any);
+                  } else if (action.id === 'alerts') {
+                    router.push('/profile/alerts' as any);
                   }
                 }}
               >

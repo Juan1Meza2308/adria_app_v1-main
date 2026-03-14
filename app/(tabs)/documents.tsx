@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Search, Plus, FileText, ListFilter as Filter } from 'lucide-react-native';
+import { Search, Plus, FileText, ListFilter as Filter, ScanLine } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
 import { useAuthStore } from '../../store/authStore';
 import DocumentCard from '../../components/documents/DocumentCard';
@@ -63,12 +63,21 @@ export default function DocumentsScreen() {
             <Text style={styles.title}>Documentos</Text>
             <Text style={styles.subtitle}>{documents.length} documentos asignados</Text>
           </View>
-          <AppButton
-            label="Nuevo"
-            onPress={() => router.push('/document/create')}
-            size="sm"
-            icon={<Plus color="#fff" size={14} />}
-          />
+          <View style={styles.headerActions}>
+            <AppButton
+              label="Escanear IA"
+              onPress={() => router.push('/document/digitize' as any)}
+              size="sm"
+              variant="outline"
+              icon={<ScanLine color={Colors.orange.dark} size={14} />}
+            />
+            <AppButton
+              label="Nuevo"
+              onPress={() => router.push('/document/create')}
+              size="sm"
+              icon={<Plus color="#fff" size={14} />}
+            />
+          </View>
         </View>
 
         <View style={styles.searchBar}>
@@ -152,6 +161,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: Spacing.sm,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
   },
   title: {
     fontSize: FontSize['2xl'],
