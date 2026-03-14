@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { TransportDocument, DocumentStatus, DangerousGood } from '../types/document';
 import { db } from '../lib/firebase';
-import { collection, query, where, orderBy, limit, getDocs, doc } from '@react-native-firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, doc, setDoc } from '@react-native-firebase/firestore';
+import { useAuthStore } from './authStore';
 
 interface DocumentStore {
   documents: TransportDocument[];
@@ -12,13 +13,14 @@ interface DocumentStore {
   selectDocument: (doc: TransportDocument | null) => void;
   setFilter: (filter: DocumentStatus | 'all') => void;
   getFilteredDocuments: () => TransportDocument[];
+  createDocument: (data: Partial<TransportDocument>, goods: Omit<DangerousGood, 'id'>[]) => Promise<void>;
 }
 
 async function fetchDangerousGoods(docId: string): Promise<DangerousGood[]> {
   const subColRef = collection(db, 'transportDocuments', docId, 'dangerousGoods');
   const snap = await getDocs(subColRef);
 
-  return snap.docs.map((d) => {
+  return snap.docs.map((d: any) => {
     const data = d.data();
     return {
       id: d.id,
@@ -95,7 +97,7 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
       const snap = await getDocs(q);
 
       const docs = await Promise.all(
-        snap.docs.map(async (d) => {
+        snap.docs.map(async (d: any) => {
           const goods = await fetchDangerousGoods(d.id);
           return firestoreToDocument(d.id, d.data(), goods);
         })
@@ -115,5 +117,49 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
     const { documents, filter } = get();
     if (filter === 'all') return documents;
     return documents.filter((d) => d.status === filter);
+  },
+
+  createDocument: async (docData, goodsData) => {
+    set({ isLoading: true });
+    try {
+      const { user, profile, driver } = useAuthStore.getState();
+      if (!user) throw new Error('Usuario no autenticado');
+
+      const docRef = doc(collection(db, 'transportDocuments'));
+      
+      const firestoreData = {
+        documentNumber: `ADR-${Math.floor(10000 + Math.random() * 90000)}`,
+        status: 'draft',
+        expeditorName: docData.expeditor?.name,
+        expeditorAddress: docData.expeditor?.address,
+        recipientName: docData.recipient?.name,
+        recipientAddress: docData.recipient?.address,
+        vehiclePlate: docData.vehiclePlate,
+        transportDate: docData.transportDate,
+        driverId: user.id,
+        driverName: profile?.fullName || '',
+        companyId: driver?.companyId || null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      await setDoc(docRef, firestoreData);
+
+      // Add subcollection items
+      for (const good of goodsData) {
+        const goodRef = doc(collection(db, 'transportDocuments', docRef.id, 'dangerousGoods'));
+        await setDoc(goodRef, {
+          ...good,
+          createdAt: new Date(),
+        });
+      }
+
+      await get().fetchDocuments(user.id);
+      set({ isLoading: false });
+    } catch (error) {
+      console.error('[documentStore] createDocument error:', error);
+      set({ isLoading: false });
+      throw error;
+    }
   },
 }));

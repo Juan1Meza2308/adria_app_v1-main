@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Building2, MapPin, Package, FileText, CheckCircle2 } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
+import { useDocumentStore } from '../../store/documentStore';
+import { DangerousGood } from '../../types/document';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
@@ -21,8 +23,10 @@ import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 export default function CreateDocumentScreen() {
   const router = useRouter();
   const { user } = useAuthStore();
+  const { createDocument } = useDocumentStore();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [goods, setGoods] = useState<Omit<DangerousGood, 'id'>[]>([]);
 
   const [formData, setFormData] = useState({
     expeditorName: '',
@@ -36,7 +40,30 @@ export default function CreateDocumentScreen() {
   const update = (key: string, value: string) => setFormData((prev) => ({ ...prev, [key]: value }));
 
   const handleNext = () => {
+    if (step === 1) {
+      if (!formData.expeditorName || !formData.expeditorAddress || !formData.recipientName || !formData.recipientAddress) {
+        Alert.alert('Incompleto', 'Rellena todos los campos del expedidor y destinatario.');
+        return;
+      }
+    }
+    if (step === 2) {
+      if (goods.length === 0) {
+        Alert.alert('Sin mercancía', 'Debes añadir al menos una materia peligrosa.');
+        return;
+      }
+    }
     if (step < 3) setStep(step + 1);
+  };
+
+  const handleAddGood = () => {
+    setGoods([...goods, {
+      unNumber: 'UN 1202',
+      name: 'GASÓLEO o COMBUSTIBLE PARA MOTORES DIESEL',
+      class: '3',
+      packingGroup: 'III',
+      quantity: 1000,
+      unit: 'Litros'
+    }]);
   };
 
   const handlePrev = () => {
@@ -45,14 +72,28 @@ export default function CreateDocumentScreen() {
   };
 
   const handleSubmit = async () => {
+    if (!formData.vehiclePlate || !formData.transportDate) {
+      Alert.alert('Incompleto', 'Rellena los datos del vehículo y fecha.');
+      return;
+    }
+
     setLoading(true);
-    // Simulate API call to create document
-    await new Promise((r) => setTimeout(r, 1500));
-    setLoading(false);
-    
-    Alert.alert('Éxito', 'Documento creado correctamente', [
-      { text: 'Aceptar', onPress: () => router.replace('/(tabs)/documents') }
-    ]);
+    try {
+      await createDocument({
+        expeditor: { name: formData.expeditorName, address: formData.expeditorAddress, city: '', country: 'ES' },
+        recipient: { name: formData.recipientName, address: formData.recipientAddress, city: '', country: 'ES' },
+        vehiclePlate: formData.vehiclePlate,
+        transportDate: formData.transportDate,
+      }, goods);
+      
+      Alert.alert('Éxito', 'Documento creado correctamente', [
+        { text: 'Aceptar', onPress: () => router.replace('/(tabs)/documents') }
+      ]);
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Error al guardar el documento en base de datos');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -127,20 +168,26 @@ export default function CreateDocumentScreen() {
                 <Text style={styles.sectionTitle}>Mercancías Peligrosas</Text>
               </View>
               
-              <View style={styles.emptyGoods}>
-                <FileText color={Colors.text.secondary} size={32} />
-                <Text style={styles.emptyGoodsTitle}>No hay mercancías agregadas</Text>
-                <Text style={styles.emptyGoodsSub}>Debes añadir al menos una materia peligrosa por su número UN.</Text>
-                <AppButton label="Añadir mercancía" onPress={() => {}} variant="outline" style={{ marginTop: Spacing.md }} />
-                
-                {/* Simulated good for flow sake */}
-                <View style={styles.mockGoodCard}>
-                  <View style={styles.unBadge}><Text style={styles.unText}>UN 1202</Text></View>
-                  <Text style={styles.goodName}>GASÓLEO o COMBUSTIBLE PARA MOTORES DIESEL</Text>
-                  <Text style={styles.goodDetail}>Clase 3, GE III, (D/E)</Text>
-                  <Text style={styles.goodDetail}>1000 Litros</Text>
+              {goods.length === 0 ? (
+                <View style={styles.emptyGoods}>
+                  <FileText color={Colors.text.secondary} size={32} />
+                  <Text style={styles.emptyGoodsTitle}>No hay mercancías agregadas</Text>
+                  <Text style={styles.emptyGoodsSub}>Debes añadir al menos una materia peligrosa por su número UN.</Text>
+                  <AppButton label="Añadir mercancía" onPress={handleAddGood} variant="outline" style={{ marginTop: Spacing.md }} />
                 </View>
-              </View>
+              ) : (
+                <View>
+                  {goods.map((item, idx) => (
+                    <View key={idx} style={styles.mockGoodCard}>
+                      <View style={styles.unBadge}><Text style={styles.unText}>{item.unNumber}</Text></View>
+                      <Text style={styles.goodName}>{item.name}</Text>
+                      <Text style={styles.goodDetail}>Clase {item.class}{item.packingGroup ? `, GE ${item.packingGroup}` : ''}</Text>
+                      <Text style={styles.goodDetail}>{item.quantity} {item.unit}</Text>
+                    </View>
+                  ))}
+                  <AppButton label="Añadir otra mercancía" onPress={handleAddGood} variant="outline" style={{ marginTop: Spacing.lg }} />
+                </View>
+              )}
             </View>
           )}
 
@@ -169,7 +216,7 @@ export default function CreateDocumentScreen() {
                 <Text style={styles.summaryTitle}>Resumen</Text>
                 <Text style={styles.summaryItem}>• Expedidor: {formData.expeditorName || '—'}</Text>
                 <Text style={styles.summaryItem}>• Destinatario: {formData.recipientName || '—'}</Text>
-                <Text style={styles.summaryItem}>• Mercancías: 1 materia (UN 1202)</Text>
+                <Text style={styles.summaryItem}>• Mercancías: {goods.length} materia(s)</Text>
                 <Text style={styles.summaryItem}>• Matrícula: {formData.vehiclePlate || '—'}</Text>
               </View>
             </View>
