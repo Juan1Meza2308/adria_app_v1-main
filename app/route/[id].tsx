@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -394,7 +395,7 @@ export default function RouteDetailScreen() {
           {route.status === 'planned' && (
             <AppButton
               label="Iniciar ruta"
-              onPress={() => {}}
+              onPress={() => router.push(`/route/${route.id}/navigate` as any)}
               fullWidth
               size="lg"
               icon={<Play color="#fff" size={18} />}
@@ -404,7 +405,7 @@ export default function RouteDetailScreen() {
           {isActive && (
             <AppButton
               label="Continuar navegación"
-              onPress={() => {}}
+              onPress={() => router.push(`/route/${route.id}/navigate` as any)}
               fullWidth
               size="lg"
               icon={<Navigation color="#fff" size={18} />}
@@ -425,7 +426,11 @@ export default function RouteDetailScreen() {
           {isActive && (
             <AppButton
               label="Compartir ruta"
-              onPress={() => {}}
+              onPress={() => {
+                Share.share({
+                  message: `Sigue mi ruta ADR en tiempo real en ADRIA.\nEnlace seguro: https://adriaapp.com/route/share/live-${route.id}`,
+                });
+              }}
               variant="outline"
               fullWidth
               size="md"
