@@ -13,7 +13,7 @@ import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
-import { mockAlerts } from '../../data/mockData';
+import { useAlertStore } from '../../store/alertStore';
 import StatCard from '../../components/ui/StatCard';
 import AlertBanner from '../../components/ui/AlertBanner';
 import AppCard from '../../components/ui/AppCard';
@@ -46,7 +46,7 @@ const QUICK_ACTIONS = [
     icon: <Bell color={Colors.status.warning} size={22} strokeWidth={2} />,
     label: 'Alertas',
     bg: Colors.status.warningBg,
-    badge: 2,
+    badge: undefined as number | undefined,
   },
 ];
 
@@ -55,6 +55,7 @@ export default function DashboardScreen() {
   const { profile, driver } = useAuthStore();
   const { documents, fetchDocuments, isLoading: docsLoading } = useDocumentStore();
   const { routes, fetchRoutes, getActiveRoute, isLoading: routesLoading } = useRouteStore();
+  const { alerts, fetchAlerts, getCriticalAlerts, getUnreadCount, generateExpiryAlerts } = useAlertStore();
 
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -62,6 +63,7 @@ export default function DashboardScreen() {
     if (driver?.id) {
       fetchDocuments(driver.id);
       fetchRoutes(driver.id);
+      generateExpiryAlerts().then(() => fetchAlerts(driver.id));
     }
   }, [driver?.id]);
 
@@ -70,19 +72,21 @@ export default function DashboardScreen() {
     await Promise.all([
       driver?.id ? fetchDocuments(driver.id) : Promise.resolve(),
       driver?.id ? fetchRoutes(driver.id) : Promise.resolve(),
+      driver?.id ? generateExpiryAlerts().then(() => fetchAlerts(driver!.id)) : Promise.resolve(),
     ]);
     setRefreshing(false);
   };
 
   const activeRoute = getActiveRoute();
-  const criticalAlerts = mockAlerts.filter((a) => !a.isRead && (a.priority === 'critical' || a.priority === 'high'));
+  const criticalAlerts = getCriticalAlerts();
+  const unreadCount = getUnreadCount();
   const firstName = profile?.fullName?.split(' ')[0] ?? 'Conductor';
 
   const statsData = [
     { label: 'Documentos', value: documents.length, icon: <FileText color={Colors.orange.dark} size={20} />, bg: Colors.background.peach },
     { label: 'Rutas activas', value: routes.filter((r) => r.status === 'active').length, icon: <Map color={Colors.status.info} size={20} />, bg: Colors.status.infoBg },
     { label: 'Completadas', value: routes.filter((r) => r.status === 'completed').length, icon: <CheckCircle color={Colors.status.success} size={20} />, bg: Colors.status.successBg },
-    { label: 'Alertas', value: criticalAlerts.length, icon: <AlertTriangle color={Colors.status.warning} size={20} />, bg: Colors.status.warningBg },
+    { label: 'Alertas', value: unreadCount, icon: <AlertTriangle color={Colors.status.warning} size={20} />, bg: Colors.status.warningBg },
   ];
 
   const recentDocuments = documents.slice(0, 2);
@@ -98,11 +102,11 @@ export default function DashboardScreen() {
             </Text>
           </View>
           <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.bellBtn}>
+            <TouchableOpacity style={styles.bellBtn} onPress={() => router.push('/profile/alerts' as any)}>
               <Bell color={Colors.text.primary} size={22} strokeWidth={2} />
-              {criticalAlerts.length > 0 && (
+              {unreadCount > 0 && (
                 <View style={styles.bellBadge}>
-                  <Text style={styles.bellBadgeText}>{criticalAlerts.length}</Text>
+                  <Text style={styles.bellBadgeText}>{unreadCount}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -181,9 +185,9 @@ export default function DashboardScreen() {
               >
                 <View style={[styles.quickActionIcon, { backgroundColor: action.bg }]}>
                   {action.icon}
-                  {action.badge && (
+                  {action.id === 'alerts' && unreadCount > 0 && (
                     <View style={styles.actionBadge}>
-                      <Text style={styles.actionBadgeText}>{action.badge}</Text>
+                      <Text style={styles.actionBadgeText}>{unreadCount}</Text>
                     </View>
                   )}
                 </View>

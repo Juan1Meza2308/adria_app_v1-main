@@ -15,7 +15,7 @@ import AppCard from '../../components/ui/AppCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
-import { mockAlerts } from '../../data/mockData';
+import { useAlertStore } from '../../store/alertStore';
 
 interface MenuItemProps {
   icon: React.ReactNode;
@@ -60,9 +60,10 @@ function MenuItem({ icon, label, sublabel, onPress, badge, badgeVariant = 'warni
 export default function ProfileScreen() {
   const router = useRouter();
   const { profile, driver, signOut } = useAuthStore();
+  const { getUnreadCount } = useAlertStore();
 
   const firstName = profile?.fullName?.split(' ')[0] ?? 'C';
-  const unreadAlerts = mockAlerts.filter((a) => !a.isRead).length;
+  const unreadAlerts = getUnreadCount();
 
   const adrDaysLeft = driver?.adrCertExpiry
     ? Math.ceil((new Date(driver.adrCertExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
