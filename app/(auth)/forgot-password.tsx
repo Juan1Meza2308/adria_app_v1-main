@@ -1,0 +1,217 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  TouchableOpacity,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Mail, ChevronLeft, ShieldCheck } from 'lucide-react-native';
+import { firebaseAuth } from '../../lib/firebase';
+import FormField from '../../components/ui/FormField';
+import AppButton from '../../components/ui/AppButton';
+import { Colors } from '../../constants/colors';
+import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+
+export default function ForgotPasswordScreen() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleResetPassword = async () => {
+    if (!email) {
+      setError('Por favor, introduce tu correo electrónico.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      await firebaseAuth.sendPasswordResetEmail(email);
+      setSuccess(true);
+    } catch (err: any) {
+      const code = err?.code ?? '';
+      if (code === 'auth/user-not-found') {
+        setError('No existe ninguna cuenta con este correo.');
+      } else if (code === 'auth/invalid-email') {
+        setError('El correo electrónico no es válido.');
+      } else {
+        setError('Ocurrió un error al enviar el correo de recuperación.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <SafeAreaView edges={['top']} style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <ChevronLeft color={Colors.text.primary} size={24} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Recuperar contraseña</Text>
+      </SafeAreaView>
+
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {success ? (
+            <View style={styles.successBlock}>
+              <View style={styles.iconCircle}>
+                <ShieldCheck color={Colors.status.success} size={48} />
+              </View>
+              <Text style={styles.successTitle}>Correo enviado</Text>
+              <Text style={styles.successText}>
+                Hemos enviado un enlace de recuperación a:{'\n'}
+                <Text style={{ fontWeight: 'bold' }}>{email}</Text>
+              </Text>
+              <AppButton
+                label="Volver a Iniciar sesión"
+                onPress={() => router.replace('/(auth)/login')}
+                fullWidth
+                size="lg"
+                style={{ marginTop: Spacing.xl }}
+              />
+            </View>
+          ) : (
+            <View style={styles.formContainer}>
+              <View style={styles.instructionsBlock}>
+                <Text style={styles.instructionsTitle}>¿Olvidaste tu contraseña?</Text>
+                <Text style={styles.instructionsText}>
+                  Introduce la dirección de correo electrónico asociada a tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
+                </Text>
+              </View>
+
+              <FormField
+                label="Correo electrónico"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="conductor@empresa.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                leftIcon={<Mail color={Colors.text.tertiary} size={16} />}
+              />
+
+              {error ? (
+                <View style={styles.errorBanner}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <AppButton
+                label="Enviar enlace de recuperación"
+                onPress={handleResetPassword}
+                isLoading={loading}
+                fullWidth
+                size="lg"
+                style={styles.submitButton}
+              />
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: Colors.background.cream,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.md,
+    backgroundColor: Colors.background.cream,
+  },
+  backBtn: {
+    padding: Spacing.xs,
+    marginRight: Spacing.xs,
+  },
+  headerTitle: {
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.xl,
+    paddingBottom: Spacing['4xl'],
+  },
+  formContainer: {
+    gap: 0,
+    marginTop: Spacing.lg,
+  },
+  instructionsBlock: {
+    marginBottom: Spacing.xl,
+  },
+  instructionsTitle: {
+    fontSize: FontSize['2xl'],
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+    marginBottom: Spacing.sm,
+  },
+  instructionsText: {
+    fontSize: FontSize.base,
+    color: Colors.text.secondary,
+    lineHeight: 22,
+  },
+  errorBanner: {
+    backgroundColor: Colors.status.errorBg,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.base,
+    borderWidth: 1,
+    borderColor: Colors.status.errorBorder,
+  },
+  errorText: {
+    color: Colors.status.error,
+    fontSize: FontSize.sm,
+  },
+  submitButton: {
+    marginTop: Spacing.md,
+  },
+  successBlock: {
+    alignItems: 'center',
+    paddingVertical: Spacing['4xl'],
+    gap: Spacing.md,
+  },
+  iconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: Colors.status.successBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.status.successBorder,
+  },
+  successTitle: {
+    fontSize: FontSize['2xl'],
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  successText: {
+    fontSize: FontSize.base,
+    color: Colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+});
