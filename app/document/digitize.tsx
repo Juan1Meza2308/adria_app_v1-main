@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { ChevronLeft, Camera, Zap, ZapOff, FileText, Image as ImageIcon, RefreshCw } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
@@ -47,15 +48,34 @@ export default function DigitizeCameraScreen() {
     }
   };
 
-  const handlePickFromGallery = () => {
-    Alert.alert(
-      'Galería no disponible',
-      'Para adjuntar una imagen desde la galería, necesitas reconstruir la app con el módulo nativo de galería. Por ahora usa la cámara para capturar el documento.',
-      [{ text: 'Entendido' }]
-    );
+  const handlePickFromGallery = async () => {
+    try {
+      const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permResult.granted) {
+        Alert.alert(
+          'Permiso requerido',
+          'Necesitamos acceso a tu galería para seleccionar documentos.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+        base64: true,
+        allowsEditing: true,
+      });
+      if (!result.canceled && result.assets[0]?.base64) {
+        router.push({
+          pathname: '/document/digitize-review' as any,
+          params: { documentId, imageBase64: result.assets[0].base64 },
+        });
+      }
+    } catch (e) {
+      console.error('Gallery pick error:', e);
+      Alert.alert('Error', 'No se pudo abrir la galería.');
+    }
   };
-
-  const toggleFacing = () => setFacing(f => f === 'back' ? 'front' : 'back');
 
   if (Platform.OS === 'web') {
     return (

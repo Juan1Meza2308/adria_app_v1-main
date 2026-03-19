@@ -54,6 +54,12 @@
           "cameraPermission": "Se necesita acceso a la cámara para validar la señalización ADR del vehículo."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Se necesita acceso a tu galería para adjuntar fotos de documentos para digitalizar."
+        }
+      ],
       "@react-native-firebase/app",
       "@react-native-firebase/auth"
     ],
