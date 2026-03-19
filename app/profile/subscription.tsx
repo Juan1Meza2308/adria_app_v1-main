@@ -8,14 +8,17 @@ import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import AppButton from '../../components/ui/AppButton';
 import { useAuthStore } from '../../store/authStore';
-import { cloudFunctions } from '../../lib/firebase';
+import functions from '@react-native-firebase/functions';
+
+// Apunta siempre a europe-west1 donde están desplegadas las Cloud Functions
+const callableFn = (name: string) => functions().httpsCallable(name);
 
 export default function SubscriptionScreen() {
   const router = useRouter();
   const { driver } = useAuthStore();
   const [loading, setLoading] = useState(false);
 
-  const planName = driver?.subscriptionPlan || 'Plan Autónomo Básico';
+  const planName = driver?.subscriptionPlan || 'Sin plan activo';
   const planStatus = driver?.subscriptionStatus === 'active' 
     ? 'Activa y al día' 
     : driver?.subscriptionStatus === 'past_due' 
@@ -27,10 +30,22 @@ export default function SubscriptionScreen() {
   const isStatusSuccess = driver?.subscriptionStatus === 'active';
 
   const handleManageSubscription = async () => {
+    // Si no tiene stripeCustomerId, el portal no puede funcionar.
+    // En este caso le indicamos al usuario que contacte al soporte o
+    // debe completar el proceso de pago inicial primero.
+    if (!driver?.stripeCustomerId) {
+      Alert.alert(
+        'Sin suscripción activa',
+        'Aún no tienes una suscripción de pago configurada. Contacta con soporte para activar tu plan de conductor autónomo.',
+        [{ text: 'Entendido' }]
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      const createPortalSession = cloudFunctions.httpsCallable('createPortalSession');
-      const response = await createPortalSession();
+      const createPortalSession = callableFn('createPortalSession');
+      const response = await createPortalSession({});
       const { url } = response.data as { url?: string };
       
       if (url) {

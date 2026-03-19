@@ -1,0 +1,1390 @@
+﻿> Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:settings-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:shared:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:shared:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:shared:processResources NO-SOURCE
+> Task :gradle-plugin:shared:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:processResources NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:classes UP-TO-DATE
+> Task :gradle-plugin:shared:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:jar UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:settings-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-module-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-module-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-module-gradle-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:jar UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:react-native-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:jar UP-TO-DATE
+> Task :expo-module-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :expo-module-gradle-plugin:compileJava NO-SOURCE
+> Task :expo-module-gradle-plugin:classes UP-TO-DATE
+> Task :expo-module-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+[32m[ExpoRootProject][0m Using the following versions:
+  - buildTools:  [32m36.0.0[0m
+  - minSdk:      [32m24[0m
+  - compileSdk:  [32m36[0m
+  - targetSdk:   [32m36[0m
+  - ndk:         [32m27.1.12297006[0m
+  - kotlin:      [32m2.1.20[0m
+  - ksp:         [32m2.1.20-2.0.1[0m
+
+> Configure project :app
+Checking the license for package NDK (Side by side) 27.1.12297006 in C:\Users\pipe\AppData\Local\Android\Sdk\licenses
+License for package NDK (Side by side) 27.1.12297006 accepted.
+Preparing "Install NDK (Side by side) 27.1.12297006 v.27.1.12297006".
+"Install NDK (Side by side) 27.1.12297006 v.27.1.12297006" ready.
+Installing NDK (Side by side) 27.1.12297006 in C:\Users\pipe\AppData\Local\Android\Sdk\ndk\27.1.12297006
+"Install NDK (Side by side) 27.1.12297006 v.27.1.12297006" complete.
+"Install NDK (Side by side) 27.1.12297006 v.27.1.12297006" finished.
+
+> Configure project :expo
+
+Using expo modules
+  - [32mexpo-constants[0m (18.0.13)
+  - [32mexpo-modules-core[0m (3.0.29)
+  - [33m[≡ƒôª][0m [32mexpo-application[0m (7.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-asset[0m (12.0.12)
+  - [33m[≡ƒôª][0m [32mexpo-blur[0m (15.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-camera[0m (17.0.10)
+  - [33m[≡ƒôª][0m [32mexpo-file-system[0m (19.0.21)
+  - [33m[≡ƒôª][0m [32mexpo-font[0m (14.0.11)
+  - [33m[≡ƒôª][0m [32mexpo-haptics[0m (15.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-keep-awake[0m (15.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-linear-gradient[0m (15.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-linking[0m (8.0.11)
+  - [33m[≡ƒôª][0m [32mexpo-location[0m (19.0.8)
+  - [33m[≡ƒôª][0m [32mexpo-notifications[0m (0.32.16)
+  - [33m[≡ƒôª][0m [32mexpo-splash-screen[0m (31.0.13)
+  - [33m[≡ƒôª][0m [32mexpo-system-ui[0m (6.0.9)
+  - [33m[≡ƒôª][0m [32mexpo-task-manager[0m (14.0.9)
+  - [33m[≡ƒôª][0m [32mexpo-web-browser[0m (15.0.10)
+  - [33m[≡ƒôª][0m [32munimodules-app-loader[0m (6.0.8)
+
+
+> Configure project :react-native-firebase_app
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_app:firebase.bom using default value: 34.8.0
+:react-native-firebase_app:play.play-services-auth using default value: 21.4.0
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_app:version set from package.json: 23.8.6 (23,8,6 - 23008006)
+:react-native-firebase_app:android.compileSdk using custom value: 36
+:react-native-firebase_app:android.targetSdk using custom value: 36
+:react-native-firebase_app:android.minSdk using custom value: 24
+:react-native-firebase_app:reactNativeAndroidDir C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native
+
+> Configure project :react-native-firebase_auth
+:react-native-firebase_auth package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\auth\package.json
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_auth:firebase.bom using default value: 34.8.0
+:react-native-firebase_auth package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\auth\package.json
+:react-native-firebase_auth:version set from package.json: 23.8.6 (23,8,6 - 23008006)
+:react-native-firebase_auth:android.compileSdk using custom value: 36
+:react-native-firebase_auth:android.targetSdk using custom value: 36
+:react-native-firebase_auth:android.minSdk using custom value: 24
+:react-native-firebase_auth:reactNativeAndroidDir C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native
+
+> Configure project :react-native-firebase_firestore
+:react-native-firebase_firestore package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\firestore\package.json
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_firestore:firebase.bom using default value: 34.8.0
+:react-native-firebase_firestore package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\firestore\package.json
+:react-native-firebase_firestore:version set from package.json: 23.8.6 (23,8,6 - 23008006)
+:react-native-firebase_firestore:android.compileSdk using custom value: 36
+:react-native-firebase_firestore:android.targetSdk using custom value: 36
+:react-native-firebase_firestore:android.minSdk using custom value: 24
+:react-native-firebase_firestore:reactNativeAndroidDir C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native
+
+> Configure project :react-native-firebase_functions
+:react-native-firebase_functions package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\functions\package.json
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_functions:firebase.bom using default value: 34.8.0
+:react-native-firebase_functions package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\functions\package.json
+:react-native-firebase_functions:version set from package.json: 23.8.6 (23,8,6 - 23008006)
+:react-native-firebase_functions:android.compileSdk using custom value: 36
+:react-native-firebase_functions:android.targetSdk using custom value: 36
+:react-native-firebase_functions:android.minSdk using custom value: 24
+:react-native-firebase_functions:reactNativeAndroidDir C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native
+
+> Configure project :react-native-firebase_storage
+:react-native-firebase_storage package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\storage\package.json
+:react-native-firebase_app package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_storage:firebase.bom using default value: 34.8.0
+:react-native-firebase_storage package.json found at C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\storage\package.json
+:react-native-firebase_storage:version set from package.json: 23.8.6 (23,8,6 - 23008006)
+:react-native-firebase_storage:android.compileSdk using custom value: 36
+:react-native-firebase_storage:android.targetSdk using custom value: 36
+:react-native-firebase_storage:android.minSdk using custom value: 24
+:react-native-firebase_storage:reactNativeAndroidDir C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native
+Checking the license for package Android SDK Build-Tools 36 in C:\Users\pipe\AppData\Local\Android\Sdk\licenses
+License for package Android SDK Build-Tools 36 accepted.
+Preparing "Install Android SDK Build-Tools 36 v.36.0.0".
+"Install Android SDK Build-Tools 36 v.36.0.0" ready.
+Installing Android SDK Build-Tools 36 in C:\Users\pipe\AppData\Local\Android\Sdk\build-tools\36.0.0
+"Install Android SDK Build-Tools 36 v.36.0.0" complete.
+"Install Android SDK Build-Tools 36 v.36.0.0" finished.
+Checking the license for package Android SDK Platform 36 in C:\Users\pipe\AppData\Local\Android\Sdk\licenses
+License for package Android SDK Platform 36 accepted.
+Preparing "Install Android SDK Platform 36 (revision 2)".
+"Install Android SDK Platform 36 (revision 2)" ready.
+Installing Android SDK Platform 36 in C:\Users\pipe\AppData\Local\Android\Sdk\platforms\android-36
+"Install Android SDK Platform 36 (revision 2)" complete.
+"Install Android SDK Platform 36 (revision 2)" finished.
+[=========                              ] 25%                                   
+[=========                              ] 25% Fetch remote repository...        
+[=======================================] 100% Fetch remote repository...       
+
+Checking the license for package Android SDK Build-Tools 35 in C:\Users\pipe\AppData\Local\Android\Sdk\licenses
+License for package Android SDK Build-Tools 35 accepted.
+Preparing "Install Android SDK Build-Tools 35 v.35.0.0".
+"Install Android SDK Build-Tools 35 v.35.0.0" ready.
+Installing Android SDK Build-Tools 35 in C:\Users\pipe\AppData\Local\Android\Sdk\build-tools\35.0.0
+"Install Android SDK Build-Tools 35 v.35.0.0" complete.
+"Install Android SDK Build-Tools 35 v.35.0.0" finished.
+[=========                              ] 25%                                   
+[=========                              ] 25% Fetch remote repository...        
+[=======================================] 100% Fetch remote repository...       
+
+
+> Task :expo-modules-core:preBuild UP-TO-DATE
+> Task :react-native-firebase_app:preBuild UP-TO-DATE
+> Task :react-native-firebase_auth:preBuild UP-TO-DATE
+> Task :react-native-firebase_firestore:preBuild UP-TO-DATE
+> Task :react-native-firebase_functions:preBuild UP-TO-DATE
+> Task :react-native-firebase_storage:preBuild UP-TO-DATE
+> Task :app:generateAutolinkingNewArchitectureFiles
+> Task :app:generateAutolinkingPackageList
+> Task :app:generateCodegenSchemaFromJavaScript SKIPPED
+> Task :app:generateCodegenArtifactsFromSchema SKIPPED
+> Task :app:generateReactNativeEntryPoint
+> Task :react-native-maps:preBuild UP-TO-DATE
+> Task :react-native-reanimated:assertMinimalReactNativeVersionTask
+> Task :react-native-reanimated:assertNewArchitectureEnabledTask SKIPPED
+> Task :react-native-reanimated:assertWorkletsVersionTask
+
+> Task :expo-constants:createExpoConfig
+.\gradlew : The 
+NODE_ENV environment 
+variable is required 
+but was not specified. 
+Ensure the project is 
+bundled with Expo CLI 
+or NODE_ENV is set. 
+Using only .env.local 
+and .env
+At line:1 char:75
++ ... Android 
+Studio\jbr"; cd 
+android; .\gradlew 
+assembleDebug 2>&1 | 
+Out-F ...
++                      
+                ~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo     
+         : NotSpecifi  
+  ed: (The NODE_ENV    
+ en....local and .e    
+nv:String) [], Rem    
+oteException
+    + FullyQualifiedEr 
+   rorId : NativeComm  
+  andError
+ 
+env: load .env
+env: export EXPO_PUBLIC_FIREBASE_API_KEY EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN EXPO_PUBLIC_FIREBASE_PROJECT_ID EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID EXPO_PUBLIC_FIREBASE_APP_ID EXPO_PUBLIC_FIREBASE_FUNCTIONS_REGION
+
+> Task :expo-constants:preBuild
+> Task :react-native-reanimated:generateCodegenSchemaFromJavaScript
+> Task :react-native-gesture-handler:generateCodegenSchemaFromJavaScript
+> Task :react-native-safe-area-context:generateCodegenSchemaFromJavaScript
+> Task :expo:generatePackagesList
+> Task :expo:preBuild
+> Task :react-native-reanimated:generateCodegenArtifactsFromSchema
+> Task :react-native-gesture-handler:generateCodegenArtifactsFromSchema
+> Task :react-native-gesture-handler:preBuild
+> Task :react-native-safe-area-context:generateCodegenArtifactsFromSchema
+> Task :react-native-safe-area-context:preBuild
+> Task :react-native-screens:generateCodegenSchemaFromJavaScript
+> Task :react-native-webview:generateCodegenSchemaFromJavaScript
+> Task :react-native-svg:generateCodegenSchemaFromJavaScript
+> Task :react-native-reanimated:prepareReanimatedHeadersForPrefabs
+> Task :react-native-reanimated:preBuild
+> Task :react-native-screens:generateCodegenArtifactsFromSchema
+> Task :react-native-screens:preBuild
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo:preDebugBuild
+> Task :react-native-webview:generateCodegenArtifactsFromSchema
+> Task :react-native-webview:preBuild
+> Task :expo-constants:preDebugBuild
+> Task :react-native-worklets:assertMinimalReactNativeVersionTask
+> Task :react-native-worklets:assertNewArchitectureEnabledTask SKIPPED
+> Task :expo-constants:writeDebugAarMetadata
+> Task :expo-modules-core:preDebugBuild UP-TO-DATE
+> Task :expo:writeDebugAarMetadata
+> Task :react-native-firebase_app:preDebugBuild UP-TO-DATE
+> Task :expo-modules-core:writeDebugAarMetadata
+> Task :react-native-firebase_auth:preDebugBuild UP-TO-DATE
+> Task :react-native-svg:generateCodegenArtifactsFromSchema
+> Task :react-native-svg:preBuild
+> Task :react-native-firebase_firestore:preDebugBuild UP-TO-DATE
+> Task :react-native-firebase_app:writeDebugAarMetadata
+> Task :react-native-firebase_functions:preDebugBuild UP-TO-DATE
+> Task :react-native-firebase_auth:writeDebugAarMetadata
+> Task :react-native-firebase_storage:preDebugBuild UP-TO-DATE
+> Task :react-native-firebase_functions:writeDebugAarMetadata
+> Task :react-native-gesture-handler:preDebugBuild
+> Task :react-native-firebase_firestore:writeDebugAarMetadata
+> Task :react-native-firebase_storage:writeDebugAarMetadata
+> Task :react-native-maps:preDebugBuild UP-TO-DATE
+> Task :react-native-reanimated:preDebugBuild
+> Task :react-native-gesture-handler:writeDebugAarMetadata
+> Task :react-native-safe-area-context:preDebugBuild
+> Task :react-native-reanimated:writeDebugAarMetadata
+> Task :react-native-screens:preDebugBuild
+> Task :react-native-maps:writeDebugAarMetadata
+> Task :react-native-safe-area-context:writeDebugAarMetadata
+> Task :react-native-svg:preDebugBuild
+> Task :react-native-webview:preDebugBuild
+> Task :react-native-screens:writeDebugAarMetadata
+> Task :react-native-webview:writeDebugAarMetadata
+> Task :react-native-svg:writeDebugAarMetadata
+> Task :expo-constants:generateDebugResValues
+> Task :expo:generateDebugResValues
+> Task :app:processDebugGoogleServices
+> Task :expo:generateDebugResources
+> Task :expo-modules-core:generateDebugResValues
+> Task :expo-constants:generateDebugResources
+> Task :expo-modules-core:generateDebugResources
+> Task :react-native-worklets:generateCodegenSchemaFromJavaScript
+> Task :expo-constants:packageDebugResources
+> Task :expo:packageDebugResources
+> Task :expo-modules-core:packageDebugResources
+> Task :react-native-firebase_auth:generateDebugResValues
+> Task :react-native-firebase_firestore:generateDebugResValues
+> Task :react-native-firebase_app:generateDebugResValues
+> Task :react-native-firebase_firestore:generateDebugResources
+> Task :react-native-firebase_auth:generateDebugResources
+> Task :react-native-firebase_app:generateDebugResources
+> Task :react-native-firebase_firestore:packageDebugResources
+> Task :react-native-firebase_functions:generateDebugResValues
+> Task :react-native-firebase_auth:packageDebugResources
+> Task :react-native-firebase_storage:generateDebugResValues
+> Task :react-native-firebase_app:packageDebugResources
+> Task :react-native-gesture-handler:generateDebugResValues
+> Task :react-native-firebase_functions:generateDebugResources
+> Task :react-native-firebase_storage:generateDebugResources
+> Task :react-native-gesture-handler:generateDebugResources
+> Task :react-native-firebase_storage:packageDebugResources
+> Task :react-native-firebase_functions:packageDebugResources
+> Task :react-native-maps:generateDebugResValues
+> Task :react-native-reanimated:generateDebugResValues
+> Task :react-native-gesture-handler:packageDebugResources
+> Task :react-native-safe-area-context:generateDebugResValues
+> Task :react-native-worklets:generateCodegenArtifactsFromSchema
+> Task :react-native-maps:generateDebugResources
+> Task :react-native-reanimated:generateDebugResources
+> Task :react-native-safe-area-context:generateDebugResources
+> Task :react-native-maps:packageDebugResources
+> Task :react-native-screens:generateDebugResValues
+> Task :react-native-reanimated:packageDebugResources
+> Task :react-native-safe-area-context:packageDebugResources
+> Task :react-native-svg:generateDebugResValues
+> Task :react-native-webview:generateDebugResValues
+> Task :react-native-screens:generateDebugResources
+> Task :react-native-svg:generateDebugResources
+> Task :react-native-webview:generateDebugResources
+> Task :react-native-svg:packageDebugResources
+> Task :react-native-worklets:prepareWorkletsHeadersForPrefabs
+> Task :react-native-worklets:preBuild
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :expo:extractDeepLinksDebug
+> Task :react-native-worklets:preDebugBuild
+> Task :react-native-worklets:writeDebugAarMetadata
+> Task :react-native-worklets:generateDebugResValues
+> Task :react-native-worklets:generateDebugResources
+> Task :app:generateDebugBuildConfig
+> Task :react-native-worklets:packageDebugResources
+> Task :react-native-webview:packageDebugResources
+> Task :expo-constants:extractDeepLinksDebug
+> Task :react-native-screens:packageDebugResources
+> Task :expo-modules-core:extractDeepLinksDebug
+> Task :expo:processDebugManifest
+> Task :react-native-firebase_app:extractDeepLinksDebug
+> Task :expo-constants:processDebugManifest
+> Task :react-native-firebase_auth:extractDeepLinksDebug
+
+> Task :react-native-firebase_app:processDebugManifest
+package="io.invertase.firebase" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.invertase.firebase" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\app\android\src\main\AndroidManifest.xml.
+
+> Task :react-native-firebase_firestore:extractDeepLinksDebug
+
+> Task :react-native-firebase_firestore:processDebugManifest
+package="io.invertase.firebase.firestore" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\firestore\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.invertase.firebase.firestore" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\firestore\android\src\main\AndroidManifest.xml.
+
+> Task :react-native-firebase_functions:extractDeepLinksDebug
+
+> Task :react-native-firebase_functions:processDebugManifest
+package="io.invertase.firebase.functions" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\functions\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.invertase.firebase.functions" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\functions\android\src\main\AndroidManifest.xml.
+
+> Task :react-native-firebase_storage:extractDeepLinksDebug
+
+> Task :react-native-firebase_auth:processDebugManifest
+package="io.invertase.firebase.auth" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\auth\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.invertase.firebase.auth" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\auth\android\src\main\AndroidManifest.xml.
+
+> Task :expo-modules-core:processDebugManifest
+C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\expo-modules-core\android\src\main\AndroidManifest.xml:8:9-11:45 Warning:
+	meta-data#com.facebook.soloader.enabled@android:value was tagged at AndroidManifest.xml:8 to replace other declarations but no other declaration present
+
+> Task :react-native-gesture-handler:extractDeepLinksDebug
+
+> Task :react-native-firebase_storage:processDebugManifest
+package="io.invertase.firebase.storage" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\storage\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.invertase.firebase.storage" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\@react-native-firebase\storage\android\src\main\AndroidManifest.xml.
+
+> Task :react-native-maps:extractDeepLinksDebug
+> Task :react-native-gesture-handler:processDebugManifest
+> Task :react-native-reanimated:extractDeepLinksDebug
+> Task :react-native-maps:processDebugManifest
+> Task :react-native-safe-area-context:extractDeepLinksDebug
+
+> Task :react-native-safe-area-context:processDebugManifest
+package="com.th3rdwave.safeareacontext" found in source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native-safe-area-context\android\src\main\AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="com.th3rdwave.safeareacontext" from the source AndroidManifest.xml: C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\node_modules\react-native-safe-area-context\android\src\main\AndroidManifest.xml.
+
+> Task :react-native-screens:extractDeepLinksDebug
+> Task :react-native-screens:processDebugManifest
+> Task :react-native-svg:extractDeepLinksDebug
+> Task :react-native-svg:processDebugManifest
+> Task :react-native-webview:extractDeepLinksDebug
+> Task :react-native-webview:processDebugManifest
+> Task :react-native-worklets:extractDeepLinksDebug
+> Task :react-native-reanimated:processDebugManifest
+> Task :react-native-worklets:processDebugManifest
+> Task :expo:parseDebugLocalResources
+> Task :expo:compileDebugLibraryResources
+> Task :expo:generateDebugRFile
+> Task :expo-constants:compileDebugLibraryResources
+> Task :expo-modules-core:compileDebugLibraryResources
+> Task :react-native-firebase_app:compileDebugLibraryResources
+> Task :expo-constants:parseDebugLocalResources
+> Task :expo-modules-core:parseDebugLocalResources
+> Task :expo-constants:generateDebugRFile
+> Task :react-native-firebase_app:parseDebugLocalResources
+> Task :expo-modules-core:generateDebugRFile
+> Task :react-native-firebase_auth:parseDebugLocalResources
+> Task :react-native-firebase_app:generateDebugRFile
+> Task :react-native-firebase_firestore:compileDebugLibraryResources
+> Task :react-native-firebase_firestore:parseDebugLocalResources
+> Task :react-native-firebase_auth:compileDebugLibraryResources
+> Task :react-native-firebase_functions:compileDebugLibraryResources
+> Task :react-native-firebase_firestore:generateDebugRFile
+> Task :react-native-firebase_auth:generateDebugRFile
+> Task :react-native-firebase_storage:compileDebugLibraryResources
+> Task :react-native-firebase_functions:parseDebugLocalResources
+> Task :react-native-firebase_functions:generateDebugRFile
+> Task :react-native-gesture-handler:compileDebugLibraryResources
+> Task :react-native-firebase_storage:parseDebugLocalResources
+> Task :react-native-gesture-handler:parseDebugLocalResources
+> Task :react-native-maps:compileDebugLibraryResources
+> Task :react-native-gesture-handler:generateDebugRFile
+> Task :react-native-reanimated:compileDebugLibraryResources
+> Task :react-native-reanimated:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :react-native-firebase_storage:generateDebugRFile
+> Task :react-native-maps:parseDebugLocalResources
+> Task :react-native-reanimated:generateDebugRFile
+> Task :react-native-maps:generateDebugRFile
+> Task :react-native-safe-area-context:compileDebugLibraryResources
+> Task :react-native-screens:parseDebugLocalResources
+> Task :react-native-screens:compileDebugLibraryResources
+> Task :react-native-safe-area-context:parseDebugLocalResources
+> Task :react-native-svg:compileDebugLibraryResources
+> Task :react-native-screens:generateDebugRFile
+> Task :react-native-svg:parseDebugLocalResources
+> Task :react-native-safe-area-context:generateDebugRFile
+> Task :react-native-webview:compileDebugLibraryResources
+> Task :react-native-webview:parseDebugLocalResources
+> Task :react-native-svg:generateDebugRFile
+> Task :react-native-worklets:compileDebugLibraryResources
+> Task :expo:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo:generateDebugBuildConfig
+> Task :expo-constants:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-webview:generateDebugRFile
+> Task :expo-modules-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-modules-core:generateDebugBuildConfig
+> Task :expo-constants:generateDebugBuildConfig
+> Task :react-native-worklets:parseDebugLocalResources
+> Task :react-native-worklets:generateDebugRFile
+> Task :expo-constants:javaPreCompileDebug
+> Task :react-native-firebase_app:generateDebugBuildConfig
+> Task :expo:javaPreCompileDebug
+> Task :react-native-firebase_auth:generateDebugBuildConfig
+> Task :react-native-firebase_auth:javaPreCompileDebug
+> Task :react-native-firebase_firestore:generateDebugBuildConfig
+> Task :react-native-firebase_firestore:javaPreCompileDebug
+> Task :react-native-firebase_functions:generateDebugBuildConfig
+> Task :react-native-firebase_functions:javaPreCompileDebug
+> Task :react-native-firebase_storage:generateDebugBuildConfig
+> Task :react-native-firebase_app:javaPreCompileDebug
+> Task :react-native-firebase_storage:javaPreCompileDebug
+> Task :react-native-gesture-handler:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-gesture-handler:generateDebugBuildConfig
+> Task :react-native-reanimated:generateDebugBuildConfig
+> Task :react-native-reanimated:javaPreCompileDebug
+> Task :react-native-worklets:generateDebugBuildConfig
+> Task :react-native-worklets:javaPreCompileDebug
+> Task :expo-modules-core:compileDebugKotlin
+
+> Task :react-native-firebase_app:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+
+> Task :react-native-worklets:compileDebugJavaWithJavac
+> Task :expo-modules-core:javaPreCompileDebug
+
+> Task :react-native-worklets:compileDebugJavaWithJavac
+Note: C:\Users\pipe\Doc
+uments\Trabajo\adria_ap
+p_v1-main\node_modules\
+react-native-worklets\a
+ndroid\src\main\java\co
+m\swmansion\worklets\Wo
+rkletsPackage.java 
+uses unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :react-native-firebase_app:bundleLibCompileToJarDebug
+
+> Task :react-native-firebase_auth:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+Note: C:\Users\pipe\Doc
+uments\Trabajo\adria_ap
+p_v1-main\node_modules\
+@react-native-firebase\
+auth\android\src\main\j
+ava\io\invertase\fireba
+se\auth\ReactNativeFire
+baseAuthModule.java 
+uses unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :react-native-firebase_auth:bundleLibCompileToJarDebug
+
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+> Task :react-native-firebase_functions:compileDebugJavaWithJavac
+
+> Task :react-native-firebase_firestore:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+Note: Some input files 
+use unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :react-native-firebase_functions:bundleLibCompileToJarDebug
+> Task :react-native-firebase_firestore:bundleLibCompileToJarDebug
+> Task :react-native-worklets:bundleLibCompileToJarDebug
+
+> Task :react-native-firebase_storage:compileDebugJavaWithJavac
+Note: C:\Users\pipe\Doc
+uments\Trabajo\adria_ap
+p_v1-main\node_modules\
+@react-native-firebase\
+storage\android\src\mai
+n\java\io\invertase\fir
+ebase\storage\ReactNati
+veFirebaseStoragePackag
+e.java uses or 
+overrides a deprecated 
+API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+
+> Task :react-native-firebase_storage:bundleLibCompileToJarDebug
+> Task :react-native-svg:generateDebugBuildConfig
+> Task :react-native-svg:javaPreCompileDebug
+
+> Task :react-native-reanimated:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+Note: Some input files 
+use unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :react-native-reanimated:bundleLibCompileToJarDebug
+> Task :react-native-gesture-handler:javaPreCompileDebug
+> Task :react-native-maps:generateDebugBuildConfig
+> Task :react-native-maps:javaPreCompileDebug
+
+> Task :react-native-svg:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+Note: Some input files 
+use unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :react-native-svg:bundleLibCompileToJarDebug
+> Task :app:generateDebugResValues
+
+> Task :react-native-maps:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+Note: Some input files 
+use unchecked or 
+unsafe operations.
+Note: Recompile with 
+-Xlint:unchecked for 
+details.
+
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :react-native-maps:bundleLibCompileToJarDebug
+> Task :react-native-safe-area-context:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-safe-area-context:generateDebugBuildConfig
+
+> Task :react-native-safe-area-context:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-safe-area-context/android/src/main/java/com/th3rdwave/safeareacontext/SafeAreaView.kt:59:23 'val uiImplementation: UIImplementation!' is deprecated. Deprecated in Java.
+
+> Task :expo-modules-core:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/adapters/react/apploader/RNHeadlessAppLoader.kt:48:87 'val reactNativeHost: ReactNativeHost' is deprecated. You should not use ReactNativeHost directly in the New Architecture. Use ReactHost instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/adapters/react/apploader/RNHeadlessAppLoader.kt:91:85 'val reactNativeHost: ReactNativeHost' is deprecated. You should not use ReactNativeHost directly in the New Architecture. Use ReactHost instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/adapters/react/apploader/RNHeadlessAppLoader.kt:120:83 'val reactNativeHost: ReactNativeHost' is deprecated. You should not use ReactNativeHost directly in the New Architecture. Use ReactHost instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/apploader/AppLoaderProvider.kt:34:52 Unchecked cast of 'Class<*>!' to 'Class<out HeadlessAppLoader>'.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt:30:8 'typealias ErrorManagerModule = JSLoggerModule' is deprecated. Use JSLoggerModule instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt:253:21 'typealias ErrorManagerModule = JSLoggerModule' is deprecated. Use JSLoggerModule instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt:343:21 'val DEFAULT: Int' is deprecated. UIManagerType.DEFAULT will be deleted in the next release of React Native. Use [LEGACY] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/defaultmodules/NativeModulesProxyModule.kt:16:5 'fun Constants(legacyConstantsProvider: () -> Map<String, Any?>): Unit' is deprecated. Use `Constant` or `Property` instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/PromiseImpl.kt:65:51 'val errorManager: JSLoggerModule?' is deprecated. Use AppContext.jsLogger instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/PromiseImpl.kt:69:22 'fun reportExceptionToLogBox(codedException: CodedException): Unit' is deprecated. Use appContext.jsLogger.error(...) instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/views/ViewDefinitionBuilder.kt:464:16 'val errorManager: JSLoggerModule?' is deprecated. Use AppContext.jsLogger instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/views/ViewDefinitionBuilder.kt:464:30 'fun reportExceptionToLogBox(codedException: CodedException): Unit' is deprecated. Use appContext.jsLogger.error(...) instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/views/ViewManagerDefinition.kt:41:16 'val errorManager: JSLoggerModule?' is deprecated. Use AppContext.jsLogger instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/views/ViewManagerDefinition.kt:41:30 'fun reportExceptionToLogBox(codedException: CodedException): Unit' is deprecated. Use appContext.jsLogger.error(...) instead.
+
+> Task :react-native-gesture-handler:compileDebugKotlin
+> Task :react-native-safe-area-context:javaPreCompileDebug
+
+> Task :react-native-gesture-handler:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerRootView.kt:41:43 The corresponding parameter in the supertype 'ReactViewGroup' is named 'ev'. This may cause problems when calling this function with named arguments.
+
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+
+> Task :expo-modules-core:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+
+> Task :react-native-safe-area-context:compileDebugJavaWithJavac
+> Task :react-native-gesture-handler:compileDebugJavaWithJavac
+> Task :react-native-safe-area-context:bundleLibCompileToJarDebug
+> Task :react-native-screens:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-screens:generateDebugBuildConfig
+> Task :react-native-gesture-handler:bundleLibCompileToJarDebug
+> Task :react-native-webview:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-webview:generateDebugBuildConfig
+
+> Task :app:processDebugMainManifest
+C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\android\app\src\debug\AndroidManifest.xml:6:5-162 Warning:
+	application@android:usesCleartextTraffic was tagged at AndroidManifest.xml:6 to replace other declarations but no other declaration present
+C:\Users\pipe\Documents\Trabajo\adria_app_v1-main\android\app\src\debug\AndroidManifest.xml Warning:
+	provider#expo.modules.filesystem.FileSystemFileProvider@android:authorities was tagged at AndroidManifest.xml:0 to replace other declarations but no other declaration present
+
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :expo-modules-core:bundleLibCompileToJarDebug
+
+> Task :react-native-webview:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:22:8 'object MapBuilder : Any' is deprecated. Use Kotlin's built-in collections extensions.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:82:18 'var allowFileAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:83:18 'var allowUniversalAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:125:21 'fun allowScanningByMediaScanner(): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:162:36 'var systemUiVisibility: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:301:14 'object MapBuilder : Any' is deprecated. Use Kotlin's built-in collections extensions.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:351:34 Condition is always 'true'.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:370:38 'var allowUniversalAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:431:51 Unchecked cast of 'Any?' to 'HashMap<String, String>'.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:487:23 'var savePassword: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:488:23 'var saveFormData: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:558:23 'var allowFileAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:603:52 'static field FORCE_DARK_ON: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:603:89 'static field FORCE_DARK_OFF: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:604:35 'static fun setForceDark(p0: @NonNull() WebSettings, p1: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:613:35 'static fun setForceDarkStrategy(p0: @NonNull() WebSettings, p1: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:615:39 'static field DARK_STRATEGY_PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:659:65 Unchecked cast of 'ArrayList<Any?>' to 'List<Map<String, String>>'.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt:680:23 'var saveFormData: Boolean' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopCustomMenuSelectionEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopCustomMenuSelectionEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopCustomMenuSelectionEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopCustomMenuSelectionEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopCustomMenuSelectionEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopHttpErrorEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopHttpErrorEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopHttpErrorEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopHttpErrorEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopHttpErrorEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingErrorEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingErrorEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingErrorEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingErrorEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingErrorEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingFinishEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingFinishEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingFinishEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingFinishEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingFinishEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingProgressEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingProgressEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingProgressEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingProgressEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingProgressEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingStartEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingStartEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingStartEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingStartEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopLoadingStartEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopMessageEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopMessageEvent.kt:10:75 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopMessageEvent.kt:21:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopMessageEvent.kt:21:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopMessageEvent.kt:22:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopNewWindowEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopNewWindowEvent.kt:11:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopNewWindowEvent.kt:22:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopNewWindowEvent.kt:22:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopNewWindowEvent.kt:23:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopRenderProcessGoneEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopRenderProcessGoneEvent.kt:12:3 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopRenderProcessGoneEvent.kt:23:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopRenderProcessGoneEvent.kt:23:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopRenderProcessGoneEvent.kt:24:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt:5:8 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt:10:89 'constructor<T : Event<T>>(viewTag: Int): Event<T>' is deprecated. Use constructor with explicit surfaceId instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt:27:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt:27:42 'interface RCTEventEmitter : JavaScriptModule' is deprecated. Use [RCTModernEventEmitter] instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt:28:21 'fun receiveEvent(targetTag: Int, eventName: String, params: WritableMap?): Unit' is deprecated. Use [RCTModernEventEmitter.receiveEvent] instead.
+
+> Task :react-native-webview:javaPreCompileDebug
+
+> Task :expo-constants:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo-constants/android/src/main/java/expo/modules/constants/ConstantsModule.kt:12:5 'fun Constants(legacyConstantsProvider: () -> Map<String, Any?>): Unit' is deprecated. Use `Constant` or `Property` instead.
+
+> Task :expo-constants:compileDebugJavaWithJavac
+> Task :expo-constants:bundleLibCompileToJarDebug
+> Task :react-native-screens:compileDebugKotlin
+> Task :app:processDebugResources
+> Task :react-native-screens:javaPreCompileDebug
+> Task :app:javaPreCompileDebug
+
+> Task :react-native-webview:compileDebugJavaWithJavac
+Note: Some input files 
+use or override a 
+deprecated API.
+Note: Recompile with 
+-Xlint:deprecation for 
+details.
+
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :expo-constants:mergeDebugShaders
+> Task :expo-constants:compileDebugShaders NO-SOURCE
+> Task :expo-constants:generateDebugAssets UP-TO-DATE
+> Task :expo-constants:mergeDebugAssets
+> Task :expo-modules-core:mergeDebugShaders
+> Task :expo-modules-core:compileDebugShaders NO-SOURCE
+> Task :expo-modules-core:generateDebugAssets UP-TO-DATE
+> Task :expo-modules-core:mergeDebugAssets
+> Task :react-native-firebase_app:mergeDebugShaders
+> Task :react-native-firebase_app:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_app:generateDebugAssets UP-TO-DATE
+> Task :react-native-webview:bundleLibCompileToJarDebug
+> Task :react-native-firebase_app:mergeDebugAssets
+> Task :react-native-firebase_auth:mergeDebugShaders
+> Task :react-native-firebase_auth:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_auth:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_auth:mergeDebugAssets
+> Task :react-native-firebase_firestore:mergeDebugShaders
+> Task :react-native-firebase_firestore:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_firestore:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_functions:mergeDebugShaders
+> Task :react-native-firebase_functions:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_functions:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_firestore:mergeDebugAssets
+> Task :expo:mergeDebugShaders
+> Task :expo:compileDebugShaders NO-SOURCE
+> Task :expo:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_functions:mergeDebugAssets
+> Task :expo:mergeDebugAssets
+> Task :react-native-firebase_storage:mergeDebugShaders
+> Task :react-native-firebase_storage:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_storage:generateDebugAssets UP-TO-DATE
+> Task :react-native-gesture-handler:mergeDebugShaders
+> Task :react-native-gesture-handler:compileDebugShaders NO-SOURCE
+> Task :react-native-gesture-handler:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_storage:mergeDebugAssets
+> Task :react-native-gesture-handler:mergeDebugAssets
+> Task :react-native-maps:mergeDebugShaders
+> Task :react-native-maps:compileDebugShaders NO-SOURCE
+> Task :react-native-maps:generateDebugAssets UP-TO-DATE
+> Task :react-native-reanimated:mergeDebugShaders
+> Task :react-native-reanimated:compileDebugShaders NO-SOURCE
+> Task :react-native-reanimated:generateDebugAssets UP-TO-DATE
+> Task :react-native-reanimated:mergeDebugAssets
+> Task :react-native-maps:mergeDebugAssets
+> Task :react-native-safe-area-context:mergeDebugShaders
+> Task :react-native-safe-area-context:compileDebugShaders NO-SOURCE
+> Task :react-native-safe-area-context:generateDebugAssets UP-TO-DATE
+> Task :react-native-screens:mergeDebugShaders
+> Task :react-native-screens:compileDebugShaders NO-SOURCE
+> Task :react-native-screens:generateDebugAssets UP-TO-DATE
+> Task :react-native-safe-area-context:mergeDebugAssets
+> Task :react-native-screens:mergeDebugAssets
+> Task :react-native-svg:mergeDebugShaders
+> Task :react-native-svg:compileDebugShaders NO-SOURCE
+> Task :react-native-svg:generateDebugAssets UP-TO-DATE
+> Task :react-native-webview:mergeDebugShaders
+> Task :react-native-webview:compileDebugShaders NO-SOURCE
+> Task :react-native-webview:generateDebugAssets UP-TO-DATE
+> Task :react-native-svg:mergeDebugAssets
+> Task :react-native-webview:mergeDebugAssets
+> Task :react-native-worklets:mergeDebugShaders
+> Task :react-native-worklets:compileDebugShaders NO-SOURCE
+> Task :react-native-worklets:generateDebugAssets UP-TO-DATE
+> Task :react-native-worklets:mergeDebugAssets
+> Task :react-native-gesture-handler:bundleLibRuntimeToJarDebug
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :react-native-safe-area-context:bundleLibRuntimeToJarDebug
+
+> Task :react-native-screens:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/RNScreensPackage.kt:56:9 The corresponding parameter in the supertype 'BaseReactPackage' is named 'name'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/RNScreensPackage.kt:57:9 The corresponding parameter in the supertype 'BaseReactPackage' is named 'reactContext'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/RNScreensPackage.kt:70:17 'constructor(name: String, className: String, canOverrideExistingModule: Boolean, needsEagerInit: Boolean, hasConstants: Boolean, isCxxModule: Boolean, isTurboModule: Boolean): ReactModuleInfo' is deprecated. This constructor is deprecated and will be removed in the future. Use ReactModuleInfo(String, String, boolean, boolean, boolean, boolean)].
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt:48:77 Unchecked cast of '(CoordinatorLayout.Behavior<View!>?..CoordinatorLayout.Behavior<*>?)' to 'BottomSheetBehavior<Screen>'.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt:383:36 'fun setTranslucent(screen: Screen, activity: Activity?, context: ReactContext?): Unit' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt:402:36 'fun setColor(screen: Screen, activity: Activity?, context: ReactContext?): Unit' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt:420:36 'fun setNavigationBarColor(screen: Screen, activity: Activity?): Unit' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/Screen.kt:437:36 'fun setNavigationBarTranslucent(screen: Screen, activity: Activity?): Unit' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:217:31 'var targetElevation: Float' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:220:13 'fun setHasOptionsMenu(p0: Boolean): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:397:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:404:22 'fun onPrepareOptionsMenu(p0: Menu): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:407:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt:412:22 'fun onCreateOptionsMenu(p0: Menu, p1: MenuInflater): Unit' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt:435:18 'val reactNativeHost: ReactNativeHost' is deprecated. You should not use ReactNativeHost directly in the New Architecture. Use ReactHost instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt:203:14 'var statusBarColor: Int?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt:220:14 'var isStatusBarTranslucent: Boolean?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt:237:14 'var navigationBarColor: Int?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenViewManager.kt:246:14 'var isNavigationBarTranslucent: Boolean?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:55:42 'fun replaceSystemWindowInsets(p0: Int, p1: Int, p2: Int, p3: Int): WindowInsetsCompat' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:56:39 'val systemWindowInsetLeft: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:58:39 'val systemWindowInsetRight: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:59:39 'val systemWindowInsetBottom: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:102:53 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:106:37 'var statusBarColor: Int?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:113:48 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:116:32 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:162:49 'var isStatusBarTranslucent: Boolean?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:218:43 'var navigationBarColor: Int?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:218:72 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:224:16 'var navigationBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:241:55 'var isNavigationBarTranslucent: Boolean?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:283:13 'fun setColor(screen: Screen, activity: Activity?, context: ReactContext?): Unit' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:285:13 'fun setTranslucent(screen: Screen, activity: Activity?, context: ReactContext?): Unit' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:289:13 'fun setNavigationBarColor(screen: Screen, activity: Activity?): Unit' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:290:13 'fun setNavigationBarTranslucent(screen: Screen, activity: Activity?): Unit' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:354:42 'var statusBarColor: Int?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:356:48 'var isStatusBarTranslucent: Boolean?' is deprecated. For apps targeting SDK 35 or above this prop has no effect because edge-to-edge is enabled by default and the status bar is always translucent.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:359:57 'var navigationBarColor: Int?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenWindowTraits.kt:360:63 'var isNavigationBarTranslucent: Boolean?' is deprecated. For all apps targeting Android SDK 35 or above edge-to-edge is enabled by default.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:7:8 'object ReactFeatureFlags : Any' is deprecated. Use com.facebook.react.internal.featureflags.ReactNativeFeatureFlags instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:25:13 'object ReactFeatureFlags : Any' is deprecated. Use com.facebook.react.internal.featureflags.ReactNativeFeatureFlags instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:32:9 The corresponding parameter in the supertype 'ReactViewGroup' is named 'left'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:33:9 The corresponding parameter in the supertype 'ReactViewGroup' is named 'top'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:34:9 The corresponding parameter in the supertype 'ReactViewGroup' is named 'right'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:35:9 The corresponding parameter in the supertype 'ReactViewGroup' is named 'bottom'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:71:9 The corresponding parameter in the supertype 'RootView' is named 'childView'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:72:9 The corresponding parameter in the supertype 'RootView' is named 'ev'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:79:46 The corresponding parameter in the supertype 'RootView' is named 'ev'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:83:9 The corresponding parameter in the supertype 'RootView' is named 'childView'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:84:9 The corresponding parameter in the supertype 'RootView' is named 'ev'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/BottomSheetDialogRootView.kt:95:34 The corresponding parameter in the supertype 'RootView' is named 't'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt:63:9 The corresponding parameter in the supertype 'ReactCompoundView' is named 'touchX'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt:64:9 The corresponding parameter in the supertype 'ReactCompoundView' is named 'touchY'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt:68:9 The corresponding parameter in the supertype 'ReactCompoundViewGroup' is named 'touchX'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt:69:9 The corresponding parameter in the supertype 'ReactCompoundViewGroup' is named 'touchY'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/TabsHostViewManager.kt:37:9 The corresponding parameter in the supertype 'TabsHostViewManager' is named 'view'. This may cause problems when calling this function with named arguments.
+
+> Task :expo:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ExpoModulesPackage.kt:34:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ExpoReactHostFactory.kt:8:8 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ExpoReactHostFactory.kt:80:22 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:24:8 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:58:33 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:105:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:105:38 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:113:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:114:21 'val reactInstanceManager: ReactInstanceManager' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:168:36 'constructor(activity: Activity, reactNativeHost: ReactNativeHost?, appKey: String?, launchOptions: Bundle?, fabricEnabled: Boolean): ReactDelegate' is deprecated. Deprecated since 0.81.0, use one of the other constructors instead.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:279:77 'val reactInstanceManager: ReactInstanceManager' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:282:22 'val reactInstanceManager: ReactInstanceManager' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:286:54 'val reactInstanceManager: ReactInstanceManager' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapper.kt:6:8 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapper.kt:15:9 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapper.kt:47:60 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapperBase.kt:7:8 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapperBase.kt:16:23 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapperBase.kt:89:16 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/ReactNativeHostWrapperBase.kt:101:38 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt:30:39 'constructor(reactContext: ReactContext): ForwardingCookieHandler' is deprecated. Use the default constructor.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/fetch/NativeResponse.kt:42:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/expo/android/src/main/java/expo/modules/fetch/NativeResponse.kt:44:11 'fun deallocate(): Unit' is deprecated. Use sharedObjectDidRelease() instead.
+
+> Task :react-native-webview:bundleLibRuntimeToJarDebug
+> Task :react-native-firebase_auth:bundleLibRuntimeToJarDebug
+> Task :react-native-firebase_firestore:bundleLibRuntimeToJarDebug
+> Task :react-native-firebase_functions:bundleLibRuntimeToJarDebug
+> Task :react-native-firebase_storage:bundleLibRuntimeToJarDebug
+> Task :react-native-firebase_app:bundleLibRuntimeToJarDebug
+> Task :react-native-maps:bundleLibRuntimeToJarDebug
+> Task :react-native-reanimated:bundleLibRuntimeToJarDebug
+> Task :react-native-svg:bundleLibRuntimeToJarDebug
+> Task :react-native-worklets:bundleLibRuntimeToJarDebug
+> Task :expo-modules-core:bundleLibRuntimeToJarDebug
+> Task :expo-constants:bundleLibRuntimeToJarDebug
+> Task :app:desugarDebugFileDependencies
+> Task :expo-constants:processDebugJavaRes
+> Task :expo-modules-core:processDebugJavaRes
+> Task :react-native-firebase_app:processDebugJavaRes NO-SOURCE
+> Task :react-native-firebase_auth:processDebugJavaRes NO-SOURCE
+> Task :react-native-firebase_firestore:processDebugJavaRes NO-SOURCE
+> Task :react-native-firebase_functions:processDebugJavaRes NO-SOURCE
+> Task :react-native-firebase_storage:processDebugJavaRes NO-SOURCE
+> Task :react-native-gesture-handler:processDebugJavaRes
+> Task :react-native-maps:processDebugJavaRes NO-SOURCE
+> Task :react-native-reanimated:processDebugJavaRes NO-SOURCE
+> Task :react-native-safe-area-context:processDebugJavaRes
+> Task :react-native-svg:processDebugJavaRes NO-SOURCE
+> Task :react-native-webview:processDebugJavaRes
+> Task :react-native-worklets:processDebugJavaRes NO-SOURCE
+> Task :react-native-screens:compileDebugJavaWithJavac
+> Task :expo:compileDebugJavaWithJavac
+> Task :expo:bundleLibCompileToJarDebug
+> Task :expo:bundleLibRuntimeToJarDebug
+> Task :react-native-screens:bundleLibCompileToJarDebug
+> Task :react-native-screens:bundleLibRuntimeToJarDebug
+> Task :app:checkDebugDuplicateClasses
+> Task :react-native-gesture-handler:bundleLibRuntimeToDirDebug
+> Task :expo:processDebugJavaRes
+> Task :react-native-screens:processDebugJavaRes
+
+> Task :app:compileDebugKotlin
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/src/main/java/com/cooweb/adria/MainApplication.kt:9:8 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/src/main/java/com/cooweb/adria/MainApplication.kt:21:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/src/main/java/com/cooweb/adria/MainApplication.kt:21:33 'class ReactNativeHost : Any' is deprecated. Deprecated in Java.
+
+> Task :react-native-safe-area-context:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_auth:bundleLibRuntimeToDirDebug
+> Task :react-native-webview:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_firestore:bundleLibRuntimeToDirDebug
+> Task :react-native-screens:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_storage:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_app:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_functions:bundleLibRuntimeToDirDebug
+> Task :react-native-maps:bundleLibRuntimeToDirDebug
+> Task :app:mergeExtDexDebug
+> Task :expo:bundleLibRuntimeToDirDebug
+> Task :react-native-reanimated:bundleLibRuntimeToDirDebug
+> Task :react-native-svg:bundleLibRuntimeToDirDebug
+> Task :react-native-worklets:bundleLibRuntimeToDirDebug
+> Task :expo-constants:bundleLibRuntimeToDirDebug
+
+> Task :react-native-worklets:configureCMakeDebug[arm64-v8a]
+Checking the license for package CMake 3.22.1 in C:\Users\pipe\AppData\Local\Android\Sdk\licenses
+License for package CMake 3.22.1 accepted.
+Preparing "Install CMake 3.22.1 v.3.22.1".
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :expo:mergeDebugJniLibFolders
+> Task :expo:mergeDebugNativeLibs NO-SOURCE
+> Task :expo:copyDebugJniLibsProjectOnly
+> Task :expo-constants:mergeDebugJniLibFolders
+> Task :expo-constants:mergeDebugNativeLibs NO-SOURCE
+> Task :expo-constants:copyDebugJniLibsProjectOnly
+
+> Task :react-native-worklets:configureCMakeDebug[arm64-v8a]
+"Install CMake 3.22.1 v.3.22.1" ready.
+Installing CMake 3.22.1 in C:\Users\pipe\AppData\Local\Android\Sdk\cmake\3.22.1
+"Install CMake 3.22.1 v.3.22.1" complete.
+"Install CMake 3.22.1 v.3.22.1" finished.
+
+> Task :expo-modules-core:bundleLibRuntimeToDirDebug
+> Task :react-native-firebase_app:mergeDebugJniLibFolders
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :react-native-firebase_app:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_app:copyDebugJniLibsProjectOnly
+> Task :react-native-firebase_auth:mergeDebugJniLibFolders
+> Task :react-native-firebase_auth:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_auth:copyDebugJniLibsProjectOnly
+> Task :react-native-firebase_firestore:mergeDebugJniLibFolders
+> Task :react-native-firebase_firestore:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_firestore:copyDebugJniLibsProjectOnly
+> Task :react-native-firebase_functions:mergeDebugJniLibFolders
+> Task :react-native-firebase_functions:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_functions:copyDebugJniLibsProjectOnly
+> Task :react-native-firebase_storage:mergeDebugJniLibFolders
+> Task :react-native-firebase_storage:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_storage:copyDebugJniLibsProjectOnly
+> Task :react-native-gesture-handler:mergeDebugJniLibFolders
+> Task :react-native-maps:mergeDebugJniLibFolders
+> Task :react-native-maps:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-maps:copyDebugJniLibsProjectOnly
+> Task :react-native-reanimated:mergeDebugJniLibFolders
+> Task :react-native-safe-area-context:mergeDebugJniLibFolders
+> Task :react-native-safe-area-context:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-safe-area-context:copyDebugJniLibsProjectOnly
+> Task :app:mergeLibDexDebug
+> Task :react-native-svg:mergeDebugJniLibFolders
+> Task :react-native-svg:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-svg:copyDebugJniLibsProjectOnly
+> Task :react-native-webview:mergeDebugJniLibFolders
+> Task :react-native-webview:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-webview:copyDebugJniLibsProjectOnly
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :expo:stripDebugDebugSymbols NO-SOURCE
+> Task :expo:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-screens:configureCMakeDebug[arm64-v8a]
+> Task :expo-modules-core:configureCMakeDebug[arm64-v8a]
+> Task :react-native-worklets:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-worklets:configureCMakeDebug[x86]
+> Task :react-native-worklets:configureCMakeDebug[x86_64]
+> Task :react-native-worklets:generateJsonModelDebug
+> Task :react-native-worklets:prefabDebugConfigurePackage
+> Task :expo:extractDebugAnnotations
+> Task :react-native-reanimated:configureCMakeDebug[arm64-v8a]
+> Task :react-native-screens:buildCMakeDebug[arm64-v8a]
+> Task :expo-modules-core:buildCMakeDebug[arm64-v8a]
+> Task :react-native-reanimated:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-reanimated:configureCMakeDebug[x86]
+> Task :react-native-worklets:buildCMakeDebug[arm64-v8a][worklets]
+> Task :react-native-reanimated:configureCMakeDebug[x86_64]
+> Task :react-native-reanimated:generateJsonModelDebug
+> Task :react-native-reanimated:prefabDebugConfigurePackage
+> Task :react-native-gesture-handler:configureCMakeDebug[arm64-v8a]
+> Task :app:configureCMakeDebug[arm64-v8a]
+C/C++: CMake Warning in C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-gesture-handler/android/build/generated/source/codegen/jni/CMakeLists.txt:
+C/C++:   The object file directory
+C/C++:     C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/.cxx/Debug/3t4g5i57/arm64-v8a/rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/./
+C/C++:   has 190 characters.  The maximum full path to an object file is 250
+C/C++:   characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+C/C++:     react/renderer/components/rngesturehandler_codegen/rngesturehandler_codegenJSI-generated.cpp.o
+C/C++:   cannot be safely placed under this directory.  The build may not work
+C/C++:   correctly.
+
+> Task :react-native-gesture-handler:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-gesture-handler:configureCMakeDebug[x86]
+> Task :expo-modules-core:configureCMakeDebug[armeabi-v7a]
+
+> Task :app:configureCMakeDebug[armeabi-v7a]
+C/C++: CMake Warning in C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-gesture-handler/android/build/generated/source/codegen/jni/CMakeLists.txt:
+C/C++:   The object file directory
+C/C++:     C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/.cxx/Debug/3t4g5i57/armeabi-v7a/rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/./
+C/C++:   has 192 characters.  The maximum full path to an object file is 250
+C/C++:   characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+C/C++:     react/renderer/components/rngesturehandler_codegen/rngesturehandler_codegenJSI-generated.cpp.o
+C/C++:   cannot be safely placed under this directory.  The build may not work
+C/C++:   correctly.
+
+> Task :react-native-worklets:buildCMakeDebug[armeabi-v7a][worklets]
+> Task :react-native-gesture-handler:configureCMakeDebug[x86_64]
+> Task :expo-modules-core:buildCMakeDebug[armeabi-v7a]
+> Task :app:configureCMakeDebug[x86]
+C/C++: CMake Warning in C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-gesture-handler/android/build/generated/source/codegen/jni/CMakeLists.txt:
+C/C++:   The object file directory
+C/C++:     C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/.cxx/Debug/3t4g5i57/x86/rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/./
+C/C++:   has 184 characters.  The maximum full path to an object file is 250
+C/C++:   characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+C/C++:     react/renderer/components/rngesturehandler_codegen/rngesturehandler_codegenJSI-generated.cpp.o
+C/C++:   cannot be safely placed under this directory.  The build may not work
+C/C++:   correctly.
+
+> Task :react-native-screens:configureCMakeDebug[armeabi-v7a]
+
+> Task :app:configureCMakeDebug[x86_64]
+C/C++: CMake Warning in C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/node_modules/react-native-gesture-handler/android/build/generated/source/codegen/jni/CMakeLists.txt:
+C/C++:   The object file directory
+C/C++:     C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/app/.cxx/Debug/3t4g5i57/x86_64/rngesturehandler_codegen_autolinked_build/CMakeFiles/react_codegen_rngesturehandler_codegen.dir/./
+C/C++:   has 187 characters.  The maximum full path to an object file is 250
+C/C++:   characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+C/C++:     react/renderer/components/rngesturehandler_codegen/rngesturehandler_codegenJSI-generated.cpp.o
+C/C++:   cannot be safely placed under this directory.  The build may not work
+C/C++:   correctly.
+
+> Task :expo:extractDeepLinksForAarDebug
+> Task :expo:mergeDebugGeneratedProguardFiles
+> Task :expo:mergeDebugConsumerProguardFiles
+> Task :expo:prepareDebugArtProfile
+> Task :expo:prepareLintJarForPublish
+> Task :expo:mergeDebugJavaResource
+> Task :expo:syncDebugLibJars
+> Task :expo:bundleDebugAar
+> Task :expo:assembleDebug
+> Task :expo-constants:stripDebugDebugSymbols NO-SOURCE
+> Task :expo-constants:copyDebugJniLibsProjectAndLocalJars
+> Task :expo-constants:extractDebugAnnotations
+> Task :expo-constants:extractDeepLinksForAarDebug
+> Task :expo-constants:mergeDebugGeneratedProguardFiles
+> Task :expo-constants:mergeDebugConsumerProguardFiles
+> Task :expo-constants:prepareDebugArtProfile
+> Task :expo-constants:prepareLintJarForPublish
+> Task :expo-constants:mergeDebugJavaResource
+> Task :expo-constants:syncDebugLibJars
+> Task :expo-constants:bundleDebugAar
+> Task :expo-constants:assembleDebug
+> Task :react-native-firebase_app:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-firebase_app:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-screens:buildCMakeDebug[armeabi-v7a]
+> Task :react-native-firebase_app:extractDebugAnnotations
+> Task :react-native-firebase_app:extractDeepLinksForAarDebug
+> Task :react-native-firebase_app:mergeDebugGeneratedProguardFiles
+> Task :react-native-firebase_app:mergeDebugConsumerProguardFiles
+> Task :react-native-firebase_app:prepareDebugArtProfile
+> Task :react-native-firebase_app:prepareLintJarForPublish
+> Task :react-native-firebase_app:mergeDebugJavaResource
+> Task :react-native-firebase_app:syncDebugLibJars
+> Task :react-native-firebase_app:bundleDebugAar
+> Task :react-native-firebase_app:assembleDebug
+> Task :react-native-firebase_auth:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-firebase_auth:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-firebase_auth:extractDebugAnnotations
+> Task :react-native-firebase_auth:extractDeepLinksForAarDebug
+> Task :react-native-firebase_auth:mergeDebugGeneratedProguardFiles
+> Task :react-native-firebase_auth:mergeDebugConsumerProguardFiles
+> Task :react-native-firebase_auth:prepareDebugArtProfile
+> Task :react-native-firebase_auth:prepareLintJarForPublish
+> Task :react-native-firebase_auth:mergeDebugJavaResource
+> Task :react-native-firebase_auth:syncDebugLibJars
+> Task :react-native-firebase_auth:bundleDebugAar
+> Task :react-native-firebase_auth:assembleDebug
+> Task :react-native-firebase_firestore:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-firebase_firestore:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-firebase_firestore:extractDebugAnnotations
+> Task :react-native-firebase_firestore:extractDeepLinksForAarDebug
+> Task :react-native-firebase_firestore:mergeDebugGeneratedProguardFiles
+> Task :react-native-firebase_firestore:mergeDebugConsumerProguardFiles
+> Task :react-native-firebase_firestore:prepareDebugArtProfile
+> Task :react-native-firebase_firestore:prepareLintJarForPublish
+> Task :react-native-firebase_firestore:mergeDebugJavaResource
+> Task :react-native-firebase_firestore:syncDebugLibJars
+> Task :react-native-firebase_firestore:bundleDebugAar
+> Task :react-native-firebase_firestore:assembleDebug
+> Task :react-native-firebase_functions:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-firebase_functions:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-firebase_functions:extractDebugAnnotations
+> Task :react-native-firebase_functions:extractDeepLinksForAarDebug
+> Task :react-native-firebase_functions:mergeDebugGeneratedProguardFiles
+> Task :react-native-firebase_functions:mergeDebugConsumerProguardFiles
+> Task :react-native-firebase_functions:prepareDebugArtProfile
+> Task :react-native-firebase_functions:prepareLintJarForPublish
+> Task :react-native-firebase_functions:mergeDebugJavaResource
+> Task :react-native-firebase_functions:syncDebugLibJars
+> Task :react-native-firebase_functions:bundleDebugAar
+> Task :react-native-firebase_functions:assembleDebug
+> Task :react-native-firebase_storage:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-firebase_storage:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-firebase_storage:extractDebugAnnotations
+> Task :react-native-firebase_storage:extractDeepLinksForAarDebug
+> Task :react-native-firebase_storage:mergeDebugGeneratedProguardFiles
+> Task :react-native-firebase_storage:mergeDebugConsumerProguardFiles
+> Task :react-native-firebase_storage:prepareDebugArtProfile
+> Task :react-native-firebase_storage:prepareLintJarForPublish
+> Task :react-native-firebase_storage:mergeDebugJavaResource
+> Task :react-native-firebase_storage:syncDebugLibJars
+> Task :react-native-firebase_storage:bundleDebugAar
+> Task :react-native-firebase_storage:assembleDebug
+> Task :react-native-gesture-handler:extractDebugAnnotations
+> Task :react-native-gesture-handler:extractDeepLinksForAarDebug
+> Task :react-native-gesture-handler:mergeDebugGeneratedProguardFiles
+> Task :react-native-gesture-handler:mergeDebugConsumerProguardFiles
+> Task :react-native-gesture-handler:prepareDebugArtProfile
+> Task :react-native-gesture-handler:prepareLintJarForPublish
+> Task :react-native-gesture-handler:mergeDebugJavaResource
+> Task :react-native-gesture-handler:syncDebugLibJars
+> Task :react-native-maps:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-maps:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-maps:extractDebugAnnotations
+> Task :react-native-maps:extractDeepLinksForAarDebug
+> Task :react-native-maps:mergeDebugGeneratedProguardFiles
+> Task :react-native-maps:mergeDebugConsumerProguardFiles
+> Task :react-native-maps:prepareDebugArtProfile
+> Task :react-native-maps:prepareLintJarForPublish
+> Task :react-native-maps:mergeDebugJavaResource
+> Task :react-native-maps:syncDebugLibJars
+> Task :react-native-maps:bundleDebugAar
+> Task :react-native-maps:assembleDebug
+> Task :react-native-reanimated:extractDebugAnnotations
+> Task :react-native-reanimated:extractDeepLinksForAarDebug
+> Task :react-native-reanimated:mergeDebugGeneratedProguardFiles
+> Task :react-native-reanimated:mergeDebugConsumerProguardFiles
+> Task :react-native-reanimated:prepareDebugArtProfile
+> Task :react-native-reanimated:prepareLintJarForPublish
+> Task :react-native-reanimated:mergeDebugJavaResource
+> Task :react-native-reanimated:syncDebugLibJars
+> Task :react-native-safe-area-context:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-safe-area-context:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-safe-area-context:extractDebugAnnotations
+> Task :react-native-safe-area-context:extractDeepLinksForAarDebug
+> Task :react-native-safe-area-context:mergeDebugGeneratedProguardFiles
+> Task :react-native-safe-area-context:mergeDebugConsumerProguardFiles
+> Task :react-native-safe-area-context:prepareDebugArtProfile
+> Task :expo-modules-core:configureCMakeDebug[x86]
+> Task :react-native-worklets:buildCMakeDebug[x86][worklets]
+> Task :react-native-safe-area-context:prepareLintJarForPublish
+> Task :react-native-safe-area-context:mergeDebugJavaResource
+> Task :react-native-safe-area-context:syncDebugLibJars
+> Task :react-native-safe-area-context:bundleDebugAar
+> Task :react-native-safe-area-context:assembleDebug
+> Task :react-native-svg:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-svg:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-svg:extractDebugAnnotations
+> Task :react-native-svg:extractDeepLinksForAarDebug
+> Task :react-native-svg:mergeDebugGeneratedProguardFiles
+> Task :react-native-svg:mergeDebugConsumerProguardFiles
+> Task :react-native-svg:prepareDebugArtProfile
+> Task :react-native-svg:prepareLintJarForPublish
+> Task :react-native-svg:mergeDebugJavaResource
+> Task :react-native-svg:syncDebugLibJars
+> Task :react-native-svg:bundleDebugAar
+> Task :react-native-svg:assembleDebug
+> Task :react-native-webview:stripDebugDebugSymbols NO-SOURCE
+> Task :react-native-webview:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-webview:extractDebugAnnotations
+> Task :react-native-webview:extractDeepLinksForAarDebug
+> Task :react-native-webview:mergeDebugGeneratedProguardFiles
+> Task :react-native-webview:mergeDebugConsumerProguardFiles
+> Task :react-native-webview:prepareDebugArtProfile
+> Task :react-native-webview:prepareLintJarForPublish
+> Task :react-native-webview:mergeDebugJavaResource
+> Task :react-native-webview:syncDebugLibJars
+> Task :react-native-webview:bundleDebugAar
+> Task :react-native-webview:assembleDebug
+> Task :react-native-screens:configureCMakeDebug[x86]
+> Task :expo-modules-core:buildCMakeDebug[x86]
+> Task :react-native-screens:buildCMakeDebug[x86]
+> Task :react-native-screens:configureCMakeDebug[x86_64]
+> Task :expo-modules-core:configureCMakeDebug[x86_64]
+> Task :react-native-worklets:buildCMakeDebug[x86_64][worklets]
+> Task :react-native-screens:buildCMakeDebug[x86_64]
+> Task :expo-modules-core:buildCMakeDebug[x86_64]
+> Task :react-native-screens:mergeDebugJniLibFolders
+> Task :react-native-screens:extractDebugAnnotations
+> Task :react-native-screens:extractDeepLinksForAarDebug
+> Task :react-native-screens:mergeDebugGeneratedProguardFiles
+> Task :react-native-screens:mergeDebugConsumerProguardFiles
+> Task :react-native-screens:mergeDebugNativeLibs
+> Task :react-native-screens:prepareDebugArtProfile
+> Task :react-native-screens:copyDebugJniLibsProjectOnly
+> Task :react-native-screens:prepareLintJarForPublish
+> Task :react-native-screens:mergeDebugJavaResource
+> Task :react-native-screens:stripDebugDebugSymbols
+> Task :react-native-screens:syncDebugLibJars
+> Task :react-native-screens:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-screens:bundleDebugAar
+> Task :react-native-screens:assembleDebug
+> Task :expo-modules-core:mergeDebugJniLibFolders
+> Task :expo-modules-core:extractDebugAnnotations
+> Task :expo-modules-core:extractDeepLinksForAarDebug
+> Task :expo-modules-core:mergeDebugGeneratedProguardFiles
+> Task :expo-modules-core:mergeDebugConsumerProguardFiles
+> Task :expo-modules-core:prepareDebugArtProfile
+> Task :expo-modules-core:prepareLintJarForPublish
+> Task :expo-modules-core:mergeDebugJavaResource
+> Task :expo-modules-core:mergeDebugNativeLibs
+> Task :expo-modules-core:syncDebugLibJars
+> Task :expo-modules-core:stripDebugDebugSymbols
+> Task :expo-modules-core:copyDebugJniLibsProjectAndLocalJars
+> Task :expo-modules-core:copyDebugJniLibsProjectOnly
+> Task :expo-modules-core:bundleDebugAar
+> Task :expo-modules-core:assembleDebug
+> Task :react-native-worklets:externalNativeBuildDebug
+> Task :react-native-worklets:prefabDebugPackage
+> Task :react-native-worklets:mergeDebugJniLibFolders
+> Task :react-native-worklets:extractDebugAnnotations
+> Task :react-native-worklets:extractDeepLinksForAarDebug
+> Task :react-native-worklets:mergeDebugGeneratedProguardFiles
+> Task :react-native-worklets:mergeDebugConsumerProguardFiles
+> Task :react-native-worklets:prepareDebugArtProfile
+> Task :react-native-worklets:prepareLintJarForPublish
+> Task :react-native-worklets:mergeDebugJavaResource
+> Task :react-native-worklets:syncDebugLibJars
+> Task :react-native-worklets:mergeDebugNativeLibs
+> Task :react-native-worklets:copyDebugJniLibsProjectOnly
+> Task :react-native-worklets:stripDebugDebugSymbols
+> Task :react-native-worklets:copyDebugJniLibsProjectAndLocalJars
+> Task :react-native-worklets:bundleDebugAar
+> Task :react-native-worklets:assembleDebug
+> Task :react-native-reanimated:buildCMakeDebug[arm64-v8a][reanimated]
+> Task :react-native-reanimated:buildCMakeDebug[arm64-v8a][reanimated] FAILED
+
+[Incubating] Problems report is available at: file:///C:/Users/pipe/Documents/Trabajo/adria_app_v1-main/android/build/reports/problems/problems-report.html
+
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+601 actionable tasks: 577 executed, 24 up-to-date
+FAILURE: Build failed 
+with an exception.
+
+* What went wrong:
+Execution failed for 
+task ':react-native-rea
+nimated:buildCMakeDebug
+[arm64-v8a][reanimated]
+'.
+> Cannot access output 
+property 'soFolder' of 
+task ':react-native-rea
+nimated:buildCMakeDebug
+[arm64-v8a][reanimated]
+'. Accessing 
+unreadable inputs or 
+outputs is not 
+supported. Declare the 
+task as untracked by 
+using Task.doNotTrackSt
+ate(). For more 
+information, please 
+refer to https://docs.g
+radle.org/8.14.3/usergu
+ide/incremental_build.h
+tml#sec:disable-state-t
+racking in the Gradle 
+documentation.
+   > Failed to create 
+MD5 hash for file 'C:\U
+sers\pipe\Documents\Tra
+bajo\adria_app_v1-main\
+node_modules\react-nati
+ve-reanimated\android\b
+uild\intermediates\cxx\
+Debug\4t2ryy48\obj\arm6
+4-v8a\libreanimated.so.
+tmp21f58a3' as it does 
+not exist.
+
+* Try:
+> Run with 
+--stacktrace option to 
+get the stack trace.
+> Run with --info or 
+--debug option to get 
+more log output.
+> Run with --scan to 
+get full insights.
+> Get more help at http
+s://help.gradle.org.
+
+BUILD FAILED in 30m 21s

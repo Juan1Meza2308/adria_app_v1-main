@@ -54,6 +54,10 @@ async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: D
       subscriptionPlan: d.subscriptionPlan ?? undefined,
       subscriptionStatus: d.subscriptionStatus ?? undefined,
       subscriptionExpiry: d.subscriptionExpiry ?? undefined,
+      guidedOnboardingCompleted: d.guidedOnboardingCompleted ?? false,
+      guidedOnboardingStep: d.guidedOnboardingStep ?? 0,
+      trialStartDate: d.trialStartDate ?? undefined,
+      trialEndDate: d.trialEndDate ?? undefined,
     };
   }
 

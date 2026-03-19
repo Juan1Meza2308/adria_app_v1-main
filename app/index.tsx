@@ -3,12 +3,20 @@ import { View } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 
 export default function Index() {
-  const { isAuthenticated, isLoading } = useAuthStore();
+  const { isAuthenticated, isLoading, driver } = useAuthStore();
 
   if (isLoading) {
-    // Return empty view while Firebase resolves auth state
     return <View style={{ flex: 1 }} />;
   }
 
-  return <Redirect href={isAuthenticated ? '/(tabs)' : '/(auth)/onboarding'} />;
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/onboarding" />;
+  }
+
+  // If driver exists and hasn't completed guided onboarding, redirect there
+  if (driver && !driver.guidedOnboardingCompleted) {
+    return <Redirect href="/(onboarding)/guide" />;
+  }
+
+  return <Redirect href="/(tabs)" />;
 }

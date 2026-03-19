@@ -6,11 +6,12 @@ import {
   TouchableOpacity,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { ChevronLeft, Camera, Zap, ZapOff, FileText, Image as ImageIcon } from 'lucide-react-native';
+import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import { ChevronLeft, Camera, Zap, ZapOff, FileText, Image as ImageIcon, RefreshCw } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 
@@ -19,6 +20,7 @@ export default function DigitizeCameraScreen() {
   const { documentId } = useLocalSearchParams<{ documentId?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
+  const [facing, setFacing] = useState<CameraType>('back');
   const [capturing, setCapturing] = useState(false);
   const cameraRef = useRef<CameraView>(null);
 
@@ -44,6 +46,16 @@ export default function DigitizeCameraScreen() {
       setCapturing(false);
     }
   };
+
+  const handlePickFromGallery = () => {
+    Alert.alert(
+      'Galería no disponible',
+      'Para adjuntar una imagen desde la galería, necesitas reconstruir la app con el módulo nativo de galería. Por ahora usa la cámara para capturar el documento.',
+      [{ text: 'Entendido' }]
+    );
+  };
+
+  const toggleFacing = () => setFacing(f => f === 'back' ? 'front' : 'back');
 
   if (Platform.OS === 'web') {
     return (
@@ -137,7 +149,7 @@ export default function DigitizeCameraScreen() {
         </View>
 
         <View style={styles.controls}>
-          <TouchableOpacity style={styles.flipBtn} onPress={() => {}} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.flipBtn} onPress={handlePickFromGallery} activeOpacity={0.8}>
             <ImageIcon color="#fff" size={22} strokeWidth={2} />
           </TouchableOpacity>
 

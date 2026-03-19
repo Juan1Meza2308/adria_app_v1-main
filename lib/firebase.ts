@@ -10,3 +10,4 @@ export const firebaseAuth = auth();
 export const db = firestore();
 export const firebaseStorage = storage();
 export const cloudFunctions = functions();
+export const FUNCTIONS_REGION = 'europe-west1';

@@ -32,9 +32,13 @@ export interface Driver {
   isAutonomo: boolean;
   autonomoType?: AutonomoType;
   stripeCustomerId?: string;
-  subscriptionPlan?: string;
+  subscriptionPlan?: 'free' | 'conductor' | 'conductor_pro' | 'empresa';
   subscriptionStatus?: 'active' | 'inactive' | 'trialing' | 'past_due' | 'canceled';
   subscriptionExpiry?: string;
+  guidedOnboardingCompleted?: boolean;
+  guidedOnboardingStep?: number;
+  trialStartDate?: string;
+  trialEndDate?: string;
 }
 
 export interface AuthState {
