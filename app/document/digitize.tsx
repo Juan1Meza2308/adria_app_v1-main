@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { ChevronLeft, Camera, Zap, ZapOff, FileText, Image as ImageIcon } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
@@ -21,6 +23,29 @@ export default function DigitizeCameraScreen() {
   const [torch, setTorch] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+
+  const handlePickFromGallery = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets[0]?.base64) {
+        router.push({
+          pathname: '/document/digitize-review' as any,
+          params: {
+            documentId,
+            imageBase64: result.assets[0].base64,
+          },
+        });
+      }
+    } catch {
+      Alert.alert('Error', 'No se pudo cargar la imagen de la galería');
+    }
+  };
 
   const handleCapture = async () => {
     if (!cameraRef.current || capturing) return;
@@ -137,7 +162,7 @@ export default function DigitizeCameraScreen() {
         </View>
 
         <View style={styles.controls}>
-          <TouchableOpacity style={styles.flipBtn} onPress={() => {}} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.flipBtn} onPress={handlePickFromGallery} activeOpacity={0.8}>
             <ImageIcon color="#fff" size={22} strokeWidth={2} />
           </TouchableOpacity>
 
