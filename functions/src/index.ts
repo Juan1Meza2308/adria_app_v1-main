@@ -5,17 +5,25 @@ import Stripe from "stripe";
 admin.initializeApp();
 const db = admin.firestore();
 
-// Note: In production, use `firebase functions:secrets:set STRIPE_SECRET_KEY`
-// and pass it dynamically. For this MVP/QA, we'll read from process.env if available, 
-// or fallback to the defineString/secrets config.
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || (functions.config() as any).stripe?.secret_key;
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || (functions.config() as any).stripe?.webhook_secret;
+// Lazy-initialized so module load stays fast (Firebase deploy discovery
+// has a 10s timeout on module load; top-level `new Stripe(...)` was
+// tripping it in QA where env vars aren't populated yet).
+let stripeInstance: Stripe | null = null;
+const getStripe = (): Stripe => {
+  if (stripeInstance) return stripeInstance;
+  const key = process.env.STRIPE_SECRET_KEY || (functions.config() as any).stripe?.secret_key;
+  if (!key) {
+    throw new functions.https.HttpsError("failed-precondition", "STRIPE_SECRET_KEY no configurado.");
+  }
+  stripeInstance = new Stripe(key as string, { apiVersion: "2023-10-16" });
+  return stripeInstance;
+};
+const getStripeWebhookSecret = (): string | undefined =>
+  process.env.STRIPE_WEBHOOK_SECRET || (functions.config() as any).stripe?.webhook_secret;
 
-const stripe = new Stripe(STRIPE_SECRET_KEY as string, {
-  apiVersion: "2023-10-16",
-});
-
-export const createCheckoutSession = functions.region("europe-west1").https.onCall(async (data, context) => {
+// Renamed from createCheckoutSession to avoid collision with the web
+// platform's function of the same name deployed to the same Firebase project.
+export const createCheckoutSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
   }
@@ -40,7 +48,7 @@ export const createCheckoutSession = functions.region("europe-west1").https.onCa
 
   if (!customerId) {
     // Create new Stripe customer
-    const customer = await stripe.customers.create({
+    const customer = await getStripe().customers.create({
       email: userRecord.email,
       metadata: {
         firebaseUID: uid,
@@ -52,7 +60,7 @@ export const createCheckoutSession = functions.region("europe-west1").https.onCa
   }
 
   // Create Checkout Session
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     customer: customerId,
     payment_method_types: ["card"],
     mode: "subscription",
@@ -74,7 +82,8 @@ export const createCheckoutSession = functions.region("europe-west1").https.onCa
   return { url: session.url };
 });
 
-export const createPortalSession = functions.region("europe-west1").https.onCall(async (data, context) => {
+// Renamed from createPortalSession for the same reason as createCheckoutSessionMobile.
+export const createPortalSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
   }
@@ -92,7 +101,7 @@ export const createPortalSession = functions.region("europe-west1").https.onCall
     throw new functions.https.HttpsError("failed-precondition", "No tienes una suscripción activa.");
   }
 
-  const portalSession = await stripe.billingPortal.sessions.create({
+  const portalSession = await getStripe().billingPortal.sessions.create({
     customer: customerId,
     return_url: `adria://profile`,
   });
@@ -103,14 +112,15 @@ export const createPortalSession = functions.region("europe-west1").https.onCall
 export const stripeWebhook = functions.region("europe-west1").https.onRequest(async (req, res) => {
   const sig = req.headers["stripe-signature"];
 
-  if (!sig || !STRIPE_WEBHOOK_SECRET) {
+  const webhookSecret = getStripeWebhookSecret();
+  if (!sig || !webhookSecret) {
     res.status(400).send("Missing signature or webhook secret");
     return;
   }
 
   let event;
   try {
-    event = stripe.webhooks.constructEvent(req.rawBody, sig, STRIPE_WEBHOOK_SECRET);
+    event = getStripe().webhooks.constructEvent(req.rawBody, sig, webhookSecret);
   } catch (err: any) {
     functions.logger.error("Webhook signature verification failed.", err.message);
     res.status(400).send(`Webhook Error: ${err.message}`);
@@ -125,7 +135,7 @@ export const stripeWebhook = functions.region("europe-west1").https.onRequest(as
         const plan = session.metadata?.plan;
         
         if (driverId && plan) {
-          const subscription = await stripe.subscriptions.retrieve(session.subscription as string);
+          const subscription = await getStripe().subscriptions.retrieve(session.subscription as string);
           await db.collection("drivers").doc(driverId).update({
             subscriptionPlan: plan,
             subscriptionStatus: "active",
@@ -140,7 +150,7 @@ export const stripeWebhook = functions.region("europe-west1").https.onRequest(as
       case "invoice.paid": {
         const invoice = event.data.object as Stripe.Invoice;
         if (invoice.subscription) {
-          const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+          const subscription = await getStripe().subscriptions.retrieve(invoice.subscription as string);
           const customerId = invoice.customer as string;
           
           const driverQuery = await db.collection("drivers").where("stripeCustomerId", "==", customerId).get();

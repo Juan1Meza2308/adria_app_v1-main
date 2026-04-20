@@ -161,7 +161,7 @@ export default function PlansScreen() {
         : process.env.EXPO_PUBLIC_STRIPE_PRICE_CONDUCTOR_PRO;
 
       // Call Cloud Function to create Stripe Checkout session
-      const createCheckout = cloudFunctions.httpsCallable('createCheckoutSession');
+      const createCheckout = cloudFunctions.httpsCallable('createCheckoutSessionMobile');
       const result = await createCheckout({ plan: plan.id, priceId });
       const { url } = result.data as { url?: string };
       if (url) {

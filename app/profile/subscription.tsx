@@ -116,7 +116,7 @@ export default function SubscriptionScreen() {
 
     setLoading(true);
     try {
-      const createPortalSession = callableFn('createPortalSession');
+      const createPortalSession = callableFn('createPortalSessionMobile');
       const response = await createPortalSession({});
       const { url } = response.data as { url?: string };
       if (url) {
