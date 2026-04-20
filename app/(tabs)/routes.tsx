@@ -14,6 +14,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useRouteStore } from '../../store/routeStore';
 import RouteCard from '../../components/routes/RouteCard';
 import EmptyState from '../../components/ui/EmptyState';
+import FeatureGate from '../../components/ui/FeatureGate';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { RouteStatus } from '../../types/route';
@@ -46,74 +47,76 @@ export default function RoutesScreen() {
   const activeCount = routes.filter((r) => r.status === 'active').length;
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.header}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.title}>Rutas</Text>
-            <Text style={styles.subtitle}>
-              {routes.length} rutas · {activeCount} en curso
-            </Text>
-          </View>
-          {activeCount > 0 && (
-            <View style={styles.activePill}>
-              <Navigation color={Colors.orange.dark} size={14} strokeWidth={2.5} />
-              <Text style={styles.activePillText}>En ruta</Text>
+    <FeatureGate feature="routes">
+      <View style={styles.root}>
+        <SafeAreaView edges={['top']} style={styles.header}>
+          <View style={styles.headerRow}>
+            <View>
+              <Text style={styles.title}>Rutas</Text>
+              <Text style={styles.subtitle}>
+                {routes.length} rutas · {activeCount} en curso
+              </Text>
             </View>
-          )}
-        </View>
-      </SafeAreaView>
+            {activeCount > 0 && (
+              <View style={styles.activePill}>
+                <Navigation color={Colors.orange.dark} size={14} strokeWidth={2.5} />
+                <Text style={styles.activePillText}>En ruta</Text>
+              </View>
+            )}
+          </View>
+        </SafeAreaView>
 
-      <View style={styles.filtersContainer}>
+        <View style={styles.filtersContainer}>
+          <FlatList
+            data={FILTERS}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filtersList}
+            keyExtractor={(item) => item.value}
+            renderItem={({ item }) => {
+              const count = item.value === 'all' ? routes.length : routes.filter((r) => r.status === item.value).length;
+              return (
+                <TouchableOpacity
+                  style={[styles.filterChip, filter === item.value && styles.filterChipActive]}
+                  onPress={() => setFilter(item.value)}
+                >
+                  <Text style={[styles.filterLabel, filter === item.value && styles.filterLabelActive]}>
+                    {item.label}
+                  </Text>
+                  {count > 0 && (
+                    <View style={[styles.countBadge, filter === item.value && styles.countBadgeActive]}>
+                      <Text style={[styles.countText, filter === item.value && styles.countTextActive]}>{count}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+
         <FlatList
-          data={FILTERS}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersList}
-          keyExtractor={(item) => item.value}
-          renderItem={({ item }) => {
-            const count = item.value === 'all' ? routes.length : routes.filter((r) => r.status === item.value).length;
-            return (
-              <TouchableOpacity
-                style={[styles.filterChip, filter === item.value && styles.filterChipActive]}
-                onPress={() => setFilter(item.value)}
-              >
-                <Text style={[styles.filterLabel, filter === item.value && styles.filterLabelActive]}>
-                  {item.label}
-                </Text>
-                {count > 0 && (
-                  <View style={[styles.countBadge, filter === item.value && styles.countBadgeActive]}>
-                    <Text style={[styles.countText, filter === item.value && styles.countTextActive]}>{count}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            );
-          }}
+          data={filteredRoutes}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.orange.dark} />}
+          ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
+          renderItem={({ item }) => (
+            <RouteCard
+              route={item}
+              onPress={() => router.push(`/route/${item.id}`)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              icon={<Map color={Colors.orange.dark} size={32} />}
+              title="Sin rutas"
+              message="No tienes rutas asignadas todavía."
+            />
+          }
         />
       </View>
-
-      <FlatList
-        data={filteredRoutes}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.orange.dark} />}
-        ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
-        renderItem={({ item }) => (
-          <RouteCard
-            route={item}
-            onPress={() => router.push(`/route/${item.id}`)}
-          />
-        )}
-        ListEmptyComponent={
-          <EmptyState
-            icon={<Map color={Colors.orange.dark} size={32} />}
-            title="Sin rutas"
-            message="No tienes rutas asignadas todavía."
-          />
-        }
-      />
-    </View>
+    </FeatureGate>
   );
 }
 

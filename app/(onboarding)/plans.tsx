@@ -16,7 +16,7 @@ import AppButton from '../../components/ui/AppButton';
 import { useAuthStore } from '../../store/authStore';
 import { db } from '../../lib/firebase';
 import { doc, updateDoc } from '@react-native-firebase/firestore';
-import functions from '@react-native-firebase/functions';
+import { cloudFunctions } from '../../lib/firebase';
 
 interface PlanFeature {
   label: string;
@@ -161,7 +161,7 @@ export default function PlansScreen() {
         : process.env.EXPO_PUBLIC_STRIPE_PRICE_CONDUCTOR_PRO;
 
       // Call Cloud Function to create Stripe Checkout session
-      const createCheckout = functions().httpsCallable('createCheckoutSession');
+      const createCheckout = cloudFunctions.httpsCallable('createCheckoutSession');
       const result = await createCheckout({ plan: plan.id, priceId });
       const { url } = result.data as { url?: string };
       if (url) {

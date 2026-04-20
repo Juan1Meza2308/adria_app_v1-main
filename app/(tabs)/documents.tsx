@@ -16,6 +16,8 @@ import { useAuthStore } from '../../store/authStore';
 import DocumentCard from '../../components/documents/DocumentCard';
 import EmptyState from '../../components/ui/EmptyState';
 import AppButton from '../../components/ui/AppButton';
+import FeatureGate from '../../components/ui/FeatureGate';
+import UpgradeModal from '../../components/ui/UpgradeModal';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { DocumentStatus } from '../../types/document';
@@ -55,8 +57,15 @@ export default function DocumentsScreen() {
     );
   });
 
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
   return (
     <View style={styles.root}>
+      <UpgradeModal 
+        visible={showUpgrade} 
+        onClose={() => setShowUpgrade(false)} 
+        feature="documents"
+      />
       <SafeAreaView edges={['top']} style={styles.header}>
         <View style={styles.headerRow}>
           <View>
@@ -64,19 +73,37 @@ export default function DocumentsScreen() {
             <Text style={styles.subtitle}>{documents.length} documentos asignados</Text>
           </View>
           <View style={styles.headerActions}>
-            <AppButton
-              label="Escanear IA"
-              onPress={() => router.push('/document/digitize' as any)}
-              size="sm"
-              variant="outline"
-              icon={<ScanLine color={Colors.orange.dark} size={14} />}
-            />
-            <AppButton
-              label="Nuevo"
-              onPress={() => router.push('/document/create')}
-              size="sm"
-              icon={<Plus color="#fff" size={14} />}
-            />
+            <FeatureGate feature="documents" fallback={
+              <>
+                <AppButton
+                  label="Escanear IA"
+                  onPress={() => setShowUpgrade(true)}
+                  size="sm"
+                  variant="outline"
+                  icon={<ScanLine color={Colors.orange.dark} size={14} />}
+                />
+                <AppButton
+                  label="Nuevo"
+                  onPress={() => setShowUpgrade(true)}
+                  size="sm"
+                  icon={<Plus color="#fff" size={14} />}
+                />
+              </>
+            }>
+              <AppButton
+                label="Escanear IA"
+                onPress={() => router.push('/document/digitize' as any)}
+                size="sm"
+                variant="outline"
+                icon={<ScanLine color={Colors.orange.dark} size={14} />}
+              />
+              <AppButton
+                label="Nuevo"
+                onPress={() => router.push('/document/create')}
+                size="sm"
+                icon={<Plus color="#fff" size={14} />}
+              />
+            </FeatureGate>
           </View>
         </View>
 

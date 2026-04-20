@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight } from 'lucide-react-native';
+import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight, Sparkles } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
@@ -21,6 +21,9 @@ import DocumentCard from '../../components/documents/DocumentCard';
 import RouteCard from '../../components/routes/RouteCard';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
+import { useSubscription } from '../../hooks/useSubscription';
+import UpgradeModal from '../../components/ui/UpgradeModal';
+import FeatureGate from '../../components/ui/FeatureGate';
 
 const QUICK_ACTIONS = [
   {
@@ -82,6 +85,16 @@ export default function DashboardScreen() {
   const unreadCount = getUnreadCount();
   const firstName = profile?.fullName?.split(' ')[0] ?? 'Conductor';
 
+  const { 
+    canAccess, 
+    trialActive, 
+    remainingTrialDays, 
+    planId,
+    status: subStatus 
+  } = useSubscription();
+
+  const [showUpgrade, setShowUpgrade] = React.useState<{ visible: boolean; feature?: any }>({ visible: false });
+
   const statsData = [
     { label: 'Documentos', value: documents.length, icon: <FileText color={Colors.orange.dark} size={20} />, bg: Colors.background.peach },
     { label: 'Rutas activas', value: routes.filter((r) => r.status === 'active').length, icon: <Map color={Colors.status.info} size={20} />, bg: Colors.status.infoBg },
@@ -93,6 +106,12 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.root}>
+      <UpgradeModal 
+        visible={showUpgrade.visible} 
+        onClose={() => setShowUpgrade({ visible: false })} 
+        feature={showUpgrade.feature}
+        requiredPlan={showUpgrade.feature === 'vehicle_check' ? 'conductor_pro' : 'conductor'}
+      />
       <SafeAreaView edges={['top']} style={styles.headerSafe}>
         <View style={styles.header}>
           <View>
@@ -123,6 +142,22 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.orange.dark} />}
       >
+        {trialActive && (
+          <TouchableOpacity 
+            style={styles.trialBanner}
+            onPress={() => router.push('/profile/subscription' as any)}
+          >
+            <View style={styles.trialIcon}>
+              <Sparkles color="#fff" size={16} />
+            </View>
+            <View style={styles.trialContent}>
+              <Text style={styles.trialTitle}>Periodo de prueba activo</Text>
+              <Text style={styles.trialSubtitle}>Te quedan {remainingTrialDays} días de acceso premium. Suscríbete para no perder nada.</Text>
+            </View>
+            <ChevronRight color={Colors.orange.dark} size={20} />
+          </TouchableOpacity>
+        )}
+
         {criticalAlerts.length > 0 && (
           <View style={styles.alertsBlock}>
             {criticalAlerts.map((alert) => (
@@ -168,6 +203,10 @@ export default function DashboardScreen() {
                 activeOpacity={0.85}
                 onPress={() => {
                   if (action.id === 'signage') {
+                    if (!canAccess('vehicle_check')) {
+                      setShowUpgrade({ visible: true, feature: 'vehicle_check' });
+                      return;
+                    }
                     const active = getActiveRoute();
                     if (active) {
                       router.push({ pathname: '/signage/camera', params: { routeId: active.id, position: 'rear' } });
@@ -175,8 +214,16 @@ export default function DashboardScreen() {
                       router.push({ pathname: '/signage/camera', params: { routeId: routes[0].id, position: 'rear' } });
                     }
                   } else if (action.id === 'route') {
+                    if (!canAccess('routes')) {
+                      setShowUpgrade({ visible: true, feature: 'routes' });
+                      return;
+                    }
                     router.push('/(tabs)/routes');
                   } else if (action.id === 'scan') {
+                    if (!canAccess('documents')) {
+                      setShowUpgrade({ visible: true, feature: 'documents' });
+                      return;
+                    }
                     router.push('/document/digitize' as any);
                   } else if (action.id === 'alerts') {
                     router.push('/profile/alerts' as any);
@@ -298,6 +345,40 @@ const styles = StyleSheet.create({
   alertsBlock: {
     padding: Spacing.base,
     gap: Spacing.sm,
+  },
+  trialBanner: {
+    margin: Spacing.base,
+    marginBottom: 0,
+    backgroundColor: Colors.background.white,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.orange.light,
+    ...Shadow.md,
+  },
+  trialIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.orange.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trialContent: {
+    flex: 1,
+  },
+  trialTitle: {
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    color: Colors.text.primary,
+  },
+  trialSubtitle: {
+    fontSize: FontSize.xs,
+    color: Colors.text.secondary,
+    marginTop: 2,
   },
   section: {
     paddingHorizontal: Spacing.base,

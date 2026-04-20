@@ -12,6 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, Mail, Phone, Lock, Building2, ChevronLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { firebaseAuth, db } from '../../lib/firebase';
+import { doc, setDoc, collection } from '@react-native-firebase/firestore';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
@@ -47,9 +49,56 @@ export default function RegisterScreen() {
     }
     setError('');
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setIsLoading(false);
-    router.replace('/(auth)/pending');
+
+    try {
+      // 1. Create Firebase Auth user
+      const authResult = await firebaseAuth.createUserWithEmailAndPassword(formData.email, formData.password);
+      const uid = authResult.user.uid;
+
+      // 2. Create base user profile in 'users' collection
+      await setDoc(doc(db, 'users', uid), {
+        email: formData.email,
+        fullName: formData.fullName,
+        phone: formData.phone || null,
+        role: 'driver',
+        accountStatus: 'pending',
+        createdAt: new Date().toISOString(),
+      });
+
+      // 3. Create driver profile in 'drivers' collection
+      const now = new Date();
+      const trialEnd = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+      
+      const driverRef = doc(collection(db, 'drivers'));
+      await setDoc(driverRef, {
+        userId: uid,
+        licenseNumber: formData.licenseNumber || null,
+        adrCertificateNumber: formData.adrCertNumber || null,
+        isAutonomo: driverType === 'autonomo',
+        tipo_autonomo: driverType === 'autonomo' ? 'autonomo_individual' : null,
+        guidedOnboardingCompleted: false,
+        subscriptionPlan: 'conductor', // Trial gives conductor level access
+        subscriptionStatus: 'trialing',
+        trialStartDate: now.toISOString(),
+        trialEndDate: trialEnd.toISOString(),
+        createdAt: now.toISOString(),
+      });
+
+      // The authStore listener will pick up the new user automatically
+      // But we redirect them to pending screen
+      router.replace('/(auth)/pending');
+    } catch (e: any) {
+      console.error('Registration error:', e);
+      if (e.code === 'auth/email-already-in-use') {
+        setError('El correo electrónico ya está registrado.');
+      } else if (e.code === 'auth/weak-password') {
+        setError('La contraseña es demasiado débil (mínimo 6 caracteres).');
+      } else {
+        setError('Hubo un error al crear la cuenta. Inténtalo de nuevo.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

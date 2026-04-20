@@ -15,9 +15,21 @@ interface AuthStore {
   setLoading: (loading: boolean) => void;
 }
 
-async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: Driver | null }> {
-  const userSnap = await getDoc(doc(db, 'users', uid));
-  if (!userSnap.exists) throw new Error(`User document not found in Firestore for uid: ${uid}`);
+async function fetchUserData(uid: string, maxRetries = 3): Promise<{ profile: Profile; driver: Driver | null }> {
+  let userSnap = await getDoc(doc(db, 'users', uid));
+  let attempts = 0;
+
+  // Retry up to maxRetries times, waiting 1 second between attempts. 
+  // This solves the race condition during registration where Auth is initialized before Firestore docs.
+  while (!userSnap.exists() && attempts < maxRetries) {
+    attempts++;
+    await new Promise((r) => setTimeout(r, 1000));
+    userSnap = await getDoc(doc(db, 'users', uid));
+  }
+
+  if (!userSnap.exists()) {
+    throw new Error(`User document not found in Firestore for uid: ${uid}`);
+  }
 
   const data = userSnap.data()!;
   const profile: Profile = {
@@ -72,26 +84,92 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isAuthenticated: false,
 
   initialize: () => {
-    const unsubscribe = firebaseAuth.onAuthStateChanged(async (firebaseUser) => {
+    let unsubProfile: (() => void) | null = null;
+    let unsubDriver: (() => void) | null = null;
+
+    const unsubscribeAuth = firebaseAuth.onAuthStateChanged(async (firebaseUser) => {
+      // Clean up previous listeners
+      unsubProfile?.();
+      unsubDriver?.();
+      unsubProfile = null;
+      unsubDriver = null;
+
       if (firebaseUser) {
-        try {
-          const { profile, driver } = await fetchUserData(firebaseUser.uid);
-          const user: User = {
-            id: firebaseUser.uid,
-            email: firebaseUser.email ?? '',
-            role: 'driver',
-            createdAt: firebaseUser.metadata.creationTime ?? new Date().toISOString(),
-          };
-          set({ user, profile, driver, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          console.error('[Auth] fetchUserData failed for user:', error);
-          set({ user: null, profile: null, driver: null, isAuthenticated: false, isLoading: false });
+        const uid = firebaseUser.uid;
+        const user: User = {
+          id: uid,
+          email: firebaseUser.email ?? '',
+          role: 'driver',
+          createdAt: firebaseUser.metadata.creationTime ?? new Date().toISOString(),
+        };
+
+        // 1. Listen to Profile (users collection)
+        const { onSnapshot: snap } = await import('@react-native-firebase/firestore');
+        unsubProfile = snap(doc(db, 'users', uid), (profileSnap) => {
+          if (profileSnap.exists()) {
+            const data = profileSnap.data()!;
+            const profile: Profile = {
+              id: uid,
+              userId: uid,
+              fullName: data.fullName ?? '',
+              phone: data.phone ?? undefined,
+              avatarUrl: data.avatarUrl ?? undefined,
+              accountStatus: data.accountStatus ?? 'pending',
+              companyId: data.companyId ?? undefined,
+            };
+            set({ profile, user, isAuthenticated: true, isLoading: false });
+          }
+        }, (error) => console.error('[Auth] Profile listener failed:', error));
+
+        // 2. Listen to Driver (drivers collection - find by userId)
+        // Since we don't have the driver doc ID yet, we first query it
+        const driverQuery = await getDocs(
+          query(collection(db, 'drivers'), where('userId', '==', uid), limit(1))
+        );
+
+        if (!driverQuery.empty) {
+          const driverId = driverQuery.docs[0].id;
+          unsubDriver = snap(doc(db, 'drivers', driverId), (driverSnap) => {
+            if (driverSnap.exists()) {
+              const d = driverSnap.data()!;
+              const driver: Driver = {
+                id: driverSnap.id,
+                userId: uid,
+                licenseNumber: d.licenseNumber ?? undefined,
+                licenseExpiry: d.licenseExpiry ?? undefined,
+                adrCertNumber: d.adrCertificateNumber ?? undefined,
+                adrCertExpiry: d.adrExpiryDate ?? undefined,
+                capCertNumber: d.capCertNumber ?? undefined,
+                capCertExpiry: d.capCertExpiry ?? undefined,
+                companyId: d.companyId ?? undefined,
+                isAutonomo: !d.companyId,
+                autonomoType: d.tipo_autonomo ?? undefined,
+                stripeCustomerId: d.stripeCustomerId ?? undefined,
+                subscriptionPlan: d.subscriptionPlan ?? undefined,
+                subscriptionStatus: d.subscriptionStatus ?? undefined,
+                subscriptionExpiry: d.subscriptionExpiry ?? undefined,
+                guidedOnboardingCompleted: d.guidedOnboardingCompleted ?? false,
+                guidedOnboardingStep: d.guidedOnboardingStep ?? 0,
+                trialStartDate: d.trialStartDate ?? undefined,
+                trialEndDate: d.trialEndDate ?? undefined,
+              };
+              set({ driver, user, isAuthenticated: true, isLoading: false });
+            }
+          }, (error) => console.error('[Auth] Driver listener failed:', error));
+        } else {
+          // No driver doc yet (might be a new re-registration flow)
+          set({ user, isAuthenticated: true, isLoading: false });
         }
       } else {
         set({ user: null, profile: null, driver: null, isAuthenticated: false, isLoading: false });
       }
     });
-    return unsubscribe;
+
+    return () => {
+      unsubscribeAuth();
+      unsubProfile?.();
+      unsubDriver?.();
+    };
   },
 
   signIn: async (email: string, password: string) => {

@@ -8,9 +8,10 @@ import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import AppButton from '../../components/ui/AppButton';
 import { useAuthStore } from '../../store/authStore';
-import functions from '@react-native-firebase/functions';
+import { cloudFunctions } from '../../lib/firebase';
+import { useSubscription } from '../../hooks/useSubscription';
 
-const callableFn = (name: string) => functions().httpsCallable(name);
+const callableFn = (name: string) => cloudFunctions.httpsCallable(name);
 
 // ── Plan definitions ───────────────────────────────────────────────────────────
 const PLAN_INFO: Record<string, {
@@ -20,6 +21,18 @@ const PLAN_INFO: Record<string, {
   color: string;
   features: { label: string; included: boolean }[];
 }> = {
+  free: {
+    label: 'Plan Gratuito',
+    price: '0€',
+    period: '/mes',
+    color: Colors.text.secondary,
+    features: [
+      { label: 'Checklist de cabina', included: true },
+      { label: 'Rutas ADR ilimitadas', included: false },
+      { label: 'Archivo de documentos', included: false },
+      { label: 'Chequeo visual del vehículo', included: false },
+    ],
+  },
   conductor: {
     label: 'Conductor',
     price: '99€',
@@ -27,7 +40,7 @@ const PLAN_INFO: Record<string, {
     color: Colors.status.info,
     features: [
       { label: 'Rutas ADR ilimitadas', included: true },
-      { label: 'Archivo de cartas de porte', included: true },
+      { label: 'Archivo de documentos completo', included: true },
       { label: 'Checklist de cabina', included: true },
       { label: 'Soporte por email', included: true },
       { label: 'Chequeo visual del vehículo', included: false },
@@ -42,7 +55,7 @@ const PLAN_INFO: Record<string, {
       { label: 'Todo lo del plan Conductor', included: true },
       { label: 'Chequeo visual del vehículo', included: true },
       { label: 'IA para validación ADR', included: true },
-      { label: 'Soporte prioritario (teléfono)', included: true },
+      { label: 'Soporte prioritario', included: true },
     ],
   },
   empresa: {
@@ -51,21 +64,10 @@ const PLAN_INFO: Record<string, {
     period: '',
     color: Colors.text.primary,
     features: [
-      { label: 'Multi-vehículo ilimitado', included: true },
-      { label: 'Multi-conductor ilimitado', included: true },
+      { label: 'Multi-vehículo / Multi-conductor', included: true },
       { label: 'Informes anuales ADR', included: true },
+      { label: 'Gestión de flota avanzada', included: true },
       { label: 'Soporte dedicado', included: true },
-    ],
-  },
-  free: {
-    label: 'Plan Gratuito',
-    price: '0€',
-    period: '/mes',
-    color: Colors.text.secondary,
-    features: [
-      { label: 'Rutas ADR ilimitadas', included: false },
-      { label: 'Archivo de documentos', included: false },
-      { label: 'Checklist de cabina', included: false },
     ],
   },
 };
@@ -73,6 +75,7 @@ const PLAN_INFO: Record<string, {
 export default function SubscriptionScreen() {
   const router = useRouter();
   const { driver } = useAuthStore();
+  const { remainingTrialDays, trialActive } = useSubscription();
   const [loading, setLoading] = useState(false);
 
   const planKey = driver?.subscriptionPlan ?? 'free';
@@ -80,13 +83,15 @@ export default function SubscriptionScreen() {
 
   const statusLabel = driver?.subscriptionStatus === 'active'
     ? '✅ Activa y al día'
-    : driver?.subscriptionStatus === 'trialing'
-      ? '🟡 En periodo de prueba'
-      : driver?.subscriptionStatus === 'past_due'
-        ? '🔴 Pago pendiente'
-        : driver?.subscriptionStatus === 'canceled'
-          ? '⛔ Cancelada'
-          : '⚪ Sin suscripción activa';
+    : trialActive
+      ? `🟡 Prueba activa (${remainingTrialDays} días rest.)`
+      : driver?.subscriptionStatus === 'trialing' && !trialActive
+        ? '🔴 Prueba caducada'
+        : driver?.subscriptionStatus === 'past_due'
+          ? '🔴 Pago pendiente'
+          : driver?.subscriptionStatus === 'canceled'
+            ? '⛔ Cancelada'
+            : '⚪ Sin suscripción activa';
 
   const statusColor = driver?.subscriptionStatus === 'active'
     ? Colors.status.success

@@ -9,5 +9,5 @@ import functions from '@react-native-firebase/functions';
 export const firebaseAuth = auth();
 export const db = firestore();
 export const firebaseStorage = storage();
-export const cloudFunctions = functions();
 export const FUNCTIONS_REGION = 'europe-west1';
+export const cloudFunctions = functions().app.functions(FUNCTIONS_REGION);

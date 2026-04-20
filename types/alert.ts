@@ -1,4 +1,4 @@
-export type AlertPriority = 'critical' | 'high' | 'medium' | 'low';
+export type AlertPriority = 'critical' | 'high' | 'medium' | 'warning' | 'low';
 export type AlertType =
   | 'adr_expiry'
   | 'cap_expiry'
@@ -7,6 +7,7 @@ export type AlertType =
   | 'route_assigned'
   | 'route_deviation'
   | 'signage_warning'
+  | 'subscription_expiry'
   | 'system';
 
 export interface Alert {

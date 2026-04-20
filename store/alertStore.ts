@@ -58,9 +58,14 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       const snap = await getDocs(q);
       const alerts = snap.docs.map((d: any) => firestoreToAlert(d.id, d.data()));
       set({ alerts, isLoading: false });
-    } catch (error) {
-      console.error('[alertStore] fetchAlerts error:', error);
-      set({ isLoading: false });
+    } catch (error: any) {
+      if (error?.code === 'permission-denied') {
+        // Silently ignore during development if rules aren't set up yet
+        console.warn('[alertStore] alerts permissions missing in Firestore rules.');
+      } else {
+        console.error('[alertStore] fetchAlerts error:', error);
+      }
+      set({ alerts: [], isLoading: false });
     }
   },
 
