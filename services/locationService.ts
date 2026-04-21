@@ -45,13 +45,17 @@ export async function startBackgroundTracking(
     await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME).catch(() => {});
   }
 
+  // Heartbeat cada 5 minutos: la app se complementa con Waze/Google Maps para
+  // la navegación fina, así que aquí solo necesitamos reportar posición periódica
+  // al backend para dashboard/despachador, no refresco fluido de mapa.
+  // Accuracy.Balanced en vez de High → menos consumo de batería (usa red/Wi-Fi además de GPS).
   await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
-    accuracy: Location.Accuracy.High,
-    timeInterval: 10000,
-    distanceInterval: 30,
+    accuracy: Location.Accuracy.Balanced,
+    timeInterval: 5 * 60 * 1000, // 5 min
+    distanceInterval: 0,          // sin mínimo de distancia: queremos ping temporal
     foregroundService: {
       notificationTitle: 'Rastreo de ruta activo',
-      notificationBody: 'Tu posición se está registrando.',
+      notificationBody: 'Tu posición se registra cada 5 minutos.',
       notificationColor: '#E85C2A',
     },
     pausesUpdatesAutomatically: false,
@@ -75,6 +79,47 @@ export async function stopBackgroundTracking(): Promise<void> {
 export async function isTrackingActive(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   return Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME).catch(() => false);
+}
+
+// --- Foreground live watch ---
+// Updates frecuentes (5s) mientras la pantalla de navegación esté abierta.
+// Solo actualiza memoria (callback); los writes a Firestore los hace el background task.
+let foregroundSub: Location.LocationSubscription | null = null;
+
+export async function startForegroundWatch(
+  onLocationUpdate: (lat: number, lng: number) => void
+): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+
+  // Necesitamos al menos permiso de foreground
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status !== 'granted') {
+    const granted = await requestForegroundPermission();
+    if (!granted) return false;
+  }
+
+  // Si ya había uno, lo cerramos para evitar duplicados
+  await stopForegroundWatch();
+
+  foregroundSub = await Location.watchPositionAsync(
+    {
+      accuracy: Location.Accuracy.High,
+      timeInterval: 5000, // 5 s
+      distanceInterval: 5, // 5 m
+    },
+    (loc) => {
+      onLocationUpdate(loc.coords.latitude, loc.coords.longitude);
+    }
+  );
+
+  return true;
+}
+
+export async function stopForegroundWatch(): Promise<void> {
+  if (foregroundSub) {
+    foregroundSub.remove();
+    foregroundSub = null;
+  }
 }
 
 export async function getCurrentPosition(): Promise<{ lat: number; lng: number } | null> {

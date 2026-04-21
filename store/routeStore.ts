@@ -18,6 +18,7 @@ interface RouteStore {
   getActiveRoute: () => Route | undefined;
   calculateCercaliaRoute: (routeId: string) => Promise<void>;
   updateRoutePosition: (routeId: string, lat: number, lng: number) => void;
+  updateRouteStatus: (routeId: string, status: RouteStatus) => Promise<void>;
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
   shareRoute: (routeId: string) => Promise<string>;
 }
@@ -154,6 +155,43 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
       routes: state.routes.map((r) =>
         r.id === routeId ? { ...r, currentLat: lat, currentLng: lng } : r
       ),
+    }));
+  },
+
+  updateRouteStatus: async (routeId: string, status: RouteStatus) => {
+    const now = new Date();
+    const updates: Record<string, any> = {
+      status,
+      updatedAt: now,
+    };
+    if (status === 'active') updates.actualStartTime = now;
+    if (status === 'completed') updates.actualEndTime = now;
+
+    try {
+      await updateDoc(doc(db, 'routes', routeId), updates);
+    } catch (error) {
+      console.error('[routeStore] updateRouteStatus error:', error);
+      throw error;
+    }
+
+    set((state) => ({
+      routes: state.routes.map((r) =>
+        r.id === routeId
+          ? {
+              ...r,
+              status,
+              actualStartTime:
+                status === 'active' ? now.toISOString() : r.actualStartTime,
+              actualEndTime:
+                status === 'completed' ? now.toISOString() : r.actualEndTime,
+              updatedAt: now.toISOString(),
+            }
+          : r
+      ),
+      selectedRoute:
+        state.selectedRoute?.id === routeId
+          ? { ...state.selectedRoute, status }
+          : state.selectedRoute,
     }));
   },
 
