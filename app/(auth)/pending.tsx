@@ -49,11 +49,14 @@ export default function PendingApprovalScreen() {
           setLoggingOut(true);
           try {
             await signOut();
-            // No navegamos manualmente: onAuthStateChanged dispara
-            // isAuthenticated=false y el guard de (auth)/_layout se encarga.
           } catch (e) {
             console.warn('[pending] signOut error:', e);
+          } finally {
+            // Navegamos explícitamente a onboarding. El guard de (auth)/_layout
+            // sólo redirige cuando isAuthenticated es true; al quedar en false
+            // simplemente renderiza la stack sin sacarnos de /pending.
             setLoggingOut(false);
+            router.replace('/(auth)/onboarding');
           }
         },
       },

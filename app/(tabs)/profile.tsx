@@ -134,11 +134,11 @@ export default function ProfileScreen() {
           setSigningOut(true);
           try {
             await signOut();
-            // onAuthStateChanged limpia el estado y el guard de (tabs)
-            // redirige a /(auth)/login automáticamente.
           } catch (e) {
             console.warn('[profile] signOut error:', e);
+          } finally {
             setSigningOut(false);
+            router.replace('/(auth)/onboarding');
           }
         },
       },

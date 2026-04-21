@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AlertTriangle, LogOut, Globe } from 'lucide-react-native';
 import { Linking } from 'react-native';
+import { useRouter } from 'expo-router';
 import AppButton from '../../components/ui/AppButton';
 import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
@@ -17,6 +18,7 @@ import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/t
  * el panel web.
  */
 export default function NotDriverScreen() {
+  const router = useRouter();
   const { profile, signOut } = useAuthStore();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -39,8 +41,11 @@ export default function NotDriverScreen() {
           setLoggingOut(true);
           try {
             await signOut();
-          } catch {
+          } catch (e) {
+            console.warn('[not-driver] signOut error:', e);
+          } finally {
             setLoggingOut(false);
+            router.replace('/(auth)/onboarding');
           }
         },
       },
