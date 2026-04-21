@@ -122,10 +122,26 @@ export default function ProfileScreen() {
     ? Math.ceil((new Date(driver.capCertExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;
 
+  const [signingOut, setSigningOut] = React.useState(false);
   const handleSignOut = () => {
+    if (signingOut) return;
     Alert.alert('Cerrar sesión', '¿Estás seguro?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: () => { signOut(); router.replace('/(auth)/login'); } },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: async () => {
+          setSigningOut(true);
+          try {
+            await signOut();
+            // onAuthStateChanged limpia el estado y el guard de (tabs)
+            // redirige a /(auth)/login automáticamente.
+          } catch (e) {
+            console.warn('[profile] signOut error:', e);
+            setSigningOut(false);
+          }
+        },
+      },
     ]);
   };
 

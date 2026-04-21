@@ -18,6 +18,7 @@ const STEPS = [
 export default function PendingApprovalScreen() {
   const router = useRouter();
   const { profile, isAuthenticated, signOut, refreshProfile } = useAuthStore();
+  const [loggingOut, setLoggingOut] = React.useState(false);
 
   // Si la cuenta ya está activa, redirigir al dashboard automáticamente.
   useEffect(() => {
@@ -38,18 +39,22 @@ export default function PendingApprovalScreen() {
   }, [isAuthenticated, refreshProfile]);
 
   const handleLogout = () => {
+    if (loggingOut) return; // guard anti doble-tap
     Alert.alert('Cerrar sesión', '¿Salir de esta cuenta?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: async () => {
+          setLoggingOut(true);
           try {
             await signOut();
+            // No navegamos manualmente: onAuthStateChanged dispara
+            // isAuthenticated=false y el guard de (auth)/_layout se encarga.
           } catch (e) {
-            // silent
+            console.warn('[pending] signOut error:', e);
+            setLoggingOut(false);
           }
-          router.replace('/(auth)/onboarding');
         },
       },
     ]);

@@ -22,8 +22,16 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Tolerante a dos schemas:
+    //   - canónico (web nuevo): roles: ["admin"] (array)
+    //   - legacy:                role: "admin"   (string)
+    // Esto evita que usuarios creados con el schema viejo pierdan permisos
+    // (ej: el admin panel no les listaría los pendientes por rule denied).
     function hasRole(role) {
-      return isAuth() && role in getUserData().roles;
+      return isAuth() && (
+        (getUserData().roles is list && role in getUserData().roles) ||
+        getUserData().role == role
+      );
     }
 
     function isAdmin() {
