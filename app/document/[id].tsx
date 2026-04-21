@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone, Camera } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone, Camera, Send, Share2, Mail, Download } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
+import { useRouteStore } from '../../store/routeStore';
+import { sharePdf, sendDocumentByNativeMail } from '../../services/documentExportService';
+import { useAuthStore } from '../../store/authStore';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
 import AppButton from '../../components/ui/AppButton';
@@ -55,8 +60,73 @@ export default function DocumentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { documents } = useDocumentStore();
+  const { dispatchDocument } = useRouteStore();
+  const { profile } = useAuthStore();
+  const [dispatching, setDispatching] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const doc = documents.find((d) => d.id === id);
+
+  const handleSharePdf = async () => {
+    if (!doc) return;
+    setExporting(true);
+    try {
+      await sharePdf(doc);
+    } catch (e: any) {
+      Alert.alert('Error al exportar', e?.message ?? 'No se pudo generar el PDF');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleEmail = async () => {
+    if (!doc) return;
+    setExporting(true);
+    try {
+      await sendDocumentByNativeMail({
+        doc,
+        subject: `Documento ADR ${doc.documentNumber}`,
+      });
+    } catch (e: any) {
+      Alert.alert('Error', e?.message ?? 'No se pudo abrir el correo');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDispatch = async () => {
+    if (!doc) return;
+    Alert.alert(
+      'Despachar a ruta',
+      '¿Crear una ruta planificada para este documento firmado? El documento cambiará a estado "En ruta".',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Despachar',
+          onPress: async () => {
+            setDispatching(true);
+            try {
+              const res = await dispatchDocument(doc.id);
+              Alert.alert(
+                'Ruta creada',
+                `Ruta ${res.routeNumber} generada. Ahora puedes iniciarla desde la pantalla de rutas.`,
+                [
+                  {
+                    text: 'Ver ruta',
+                    onPress: () => router.replace({ pathname: '/route/[id]', params: { id: res.routeId } } as any),
+                  },
+                ],
+              );
+            } catch (e: any) {
+              Alert.alert('No se pudo despachar', e?.message ?? 'Error desconocido');
+            } finally {
+              setDispatching(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   if (!doc) {
     return (
@@ -174,6 +244,19 @@ export default function DocumentDetailScreen() {
           </AppCard>
         )}
 
+        {doc.status === 'signed' && (
+          <View style={styles.ctaBlock}>
+            <AppButton
+              label={dispatching ? 'Despachando...' : 'Despachar a ruta'}
+              onPress={handleDispatch}
+              fullWidth
+              size="lg"
+              disabled={dispatching}
+              icon={dispatching ? <ActivityIndicator color="#fff" size="small" /> : <Send color="#fff" size={18} />}
+            />
+          </View>
+        )}
+
         {doc.status === 'dispatched' && (
           <View style={styles.ctaBlock}>
             <AppButton
@@ -186,8 +269,44 @@ export default function DocumentDetailScreen() {
           </View>
         )}
 
-        {doc.status === 'pending' && (
+        {/* Exportar PDF / Enviar email — disponible en cualquier estado */}
+        <View style={styles.ctaBlock}>
+          <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <AppButton
+                label="Compartir PDF"
+                onPress={handleSharePdf}
+                variant="outline"
+                fullWidth
+                size="md"
+                disabled={exporting}
+                icon={<Share2 color={Colors.orange.dark} size={16} />}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppButton
+                label="Enviar email"
+                onPress={handleEmail}
+                variant="outline"
+                fullWidth
+                size="md"
+                disabled={exporting}
+                icon={<Mail color={Colors.orange.dark} size={16} />}
+              />
+            </View>
+          </View>
+        </View>
+
+        {(doc.status === 'draft' || doc.status === 'pending') && (
           <View style={styles.ctaBlock}>
+            <AppButton
+              label="Editar documento"
+              onPress={() => router.push({ pathname: '/document/edit/[id]', params: { id: doc.id } } as any)}
+              variant="outline"
+              fullWidth
+              size="lg"
+              style={{ marginBottom: Spacing.sm }}
+            />
             <AppButton
               label="Digitalizar documento"
               onPress={() => router.push({ pathname: '/document/digitize', params: { documentId: doc.id } } as any)}

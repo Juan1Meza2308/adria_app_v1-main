@@ -28,17 +28,17 @@ const FILTERS: { label: string; value: 'all' | RouteStatus }[] = [
 
 export default function RoutesScreen() {
   const router = useRouter();
-  const { driver } = useAuthStore();
+  const { user } = useAuthStore();
   const { routes, fetchRoutes, isLoading, filter, setFilter, getFilteredRoutes } = useRouteStore();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (driver?.id && routes.length === 0) fetchRoutes(driver.id);
-  }, [driver?.id]);
+    if (user?.id && routes.length === 0) fetchRoutes();
+  }, [user?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (driver?.id) await fetchRoutes(driver.id);
+    if (user?.id) await fetchRoutes();
     setRefreshing(false);
   };
 

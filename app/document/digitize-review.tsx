@@ -73,7 +73,7 @@ export default function DigitizeReviewScreen() {
       const result = await extractDocumentFn({
         imageBase64,
         mimeType: 'image/jpeg',
-        driverId: driver?.id || user?.id || 'unknown',
+        driverId: user?.id || 'unknown',
         documentId: documentId ?? null,
       });
 

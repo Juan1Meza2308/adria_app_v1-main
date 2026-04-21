@@ -104,8 +104,8 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
   },
 
   generateExpiryAlerts: async () => {
-    const { driver } = useAuthStore.getState();
-    if (!driver) return;
+    const { user, driver } = useAuthStore.getState();
+    if (!user || !driver) return;
 
     const now = new Date();
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -116,7 +116,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       const adrExpiry = new Date(driver.adrCertExpiry);
       if (adrExpiry < now) {
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'adr_expiry',
           priority: 'critical',
           title: 'Certificado ADR Vencido',
@@ -127,7 +127,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       } else if (adrExpiry < thirtyDaysFromNow) {
         const daysLeft = Math.ceil((adrExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'adr_expiry',
           priority: 'high',
           title: 'Certificado ADR próximo a vencer',
@@ -143,7 +143,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       const capExpiry = new Date(driver.capCertExpiry);
       if (capExpiry < now) {
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'cap_expiry',
           priority: 'critical',
           title: 'CAP Vencido',
@@ -154,7 +154,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       } else if (capExpiry < thirtyDaysFromNow) {
         const daysLeft = Math.ceil((capExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'cap_expiry',
           priority: 'high',
           title: 'CAP próximo a vencer',
@@ -170,7 +170,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       const licExpiry = new Date(driver.licenseExpiry);
       if (licExpiry < now) {
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'license_expiry',
           priority: 'critical',
           title: 'Permiso de Conducir Vencido',
@@ -181,7 +181,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
       } else if (licExpiry < thirtyDaysFromNow) {
         const daysLeft = Math.ceil((licExpiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         alertsToCreate.push({
-          driverId: driver.id,
+          driverId: user.id,
           type: 'license_expiry',
           priority: 'high',
           title: 'Permiso de Conducir próximo a vencer',
@@ -200,7 +200,7 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
 
     const existingQuery = query(
       collection(db, 'alerts'),
-      where('driverId', '==', driver.id),
+      where('driverId', '==', user.id),
       where('createdAt', '>=', Timestamp.fromDate(todayStart)),
       limit(50)
     );
@@ -224,6 +224,6 @@ export const useAlertStore = create<AlertStore>((set, get) => ({
     }
 
     // Refresh
-    await get().fetchAlerts(driver.id);
+    await get().fetchAlerts(user.id);
   },
 }));

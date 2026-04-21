@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, CreditCard, Clock, CircleCheck as CheckCircle, TriangleAlert as AlertTriangle } from 'lucide-react-native';
+import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, CreditCard, Clock, CircleCheck as CheckCircle, TriangleAlert as AlertTriangle, Moon, Sun, Smartphone } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
+import { useUIStore, useActiveTheme, ThemeMode } from '../../store/uiStore';
 import AppCard from '../../components/ui/AppCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { Colors } from '../../constants/colors';
@@ -54,6 +55,54 @@ function MenuItem({ icon, label, sublabel, onPress, badge, badgeVariant = 'warni
       )}
       <ChevronRight color={Colors.text.tertiary} size={18} />
     </TouchableOpacity>
+  );
+}
+
+function ThemeSection() {
+  const { mode, setMode } = useUIStore();
+  const active = useActiveTheme();
+
+  const options: Array<{ id: ThemeMode; label: string; icon: React.ReactNode }> = [
+    { id: 'light', label: 'Claro', icon: <Sun color={mode === 'light' ? '#fff' : Colors.text.secondary} size={16} /> },
+    { id: 'dark', label: 'Oscuro', icon: <Moon color={mode === 'dark' ? '#fff' : Colors.text.secondary} size={16} /> },
+    { id: 'system', label: 'Sistema', icon: <Smartphone color={mode === 'system' ? '#fff' : Colors.text.secondary} size={16} /> },
+  ];
+
+  return (
+    <View style={styles.menuSection}>
+      <Text style={styles.sectionTitle}>Apariencia</Text>
+      <AppCard padding={0} noBorder>
+        <View style={{ padding: Spacing.md, flexDirection: 'row', gap: Spacing.sm }}>
+          {options.map((opt) => {
+            const selected = mode === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => setMode(opt.id)}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: Spacing.xs,
+                  paddingVertical: Spacing.sm,
+                  borderRadius: Radius.lg,
+                  backgroundColor: selected ? Colors.orange.dark : Colors.background.beige,
+                }}
+              >
+                {opt.icon}
+                <Text style={{ color: selected ? '#fff' : Colors.text.secondary, fontSize: FontSize.xs, fontWeight: FontWeight.semibold }}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={{ fontSize: FontSize.xs, color: Colors.text.tertiary, paddingHorizontal: Spacing.md, paddingBottom: Spacing.md }}>
+          Tema activo: {active === 'dark' ? 'Oscuro' : 'Claro'}
+        </Text>
+      </AppCard>
+    </View>
   );
 }
 
@@ -211,6 +260,8 @@ export default function ProfileScreen() {
             />
           </AppCard>
         </View>
+
+        <ThemeSection />
 
         <View style={styles.versionBlock}>
           <Text style={styles.versionText}>ADRIA Driver · v1.0.0</Text>

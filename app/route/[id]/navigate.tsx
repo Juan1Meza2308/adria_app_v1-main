@@ -6,13 +6,15 @@ import {
   TouchableOpacity,
   Platform,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X, Navigation, AlertTriangle, Play, MapPin } from 'lucide-react-native';
-import RouteMapView from '../../../components/routes/RouteMapView';
+import { X, Navigation, AlertTriangle, Play, MapPin, Flag } from 'lucide-react-native';
+import RouteMapView from '../../../components/routes/CercaliaWebMap';
 import { useRouteStore } from '../../../store/routeStore';
 import { useLocationStore } from '../../../store/locationStore';
+import { useAuthStore } from '../../../store/authStore';
 import { Colors } from '../../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../../constants/theme';
 import AppButton from '../../../components/ui/AppButton';
@@ -22,21 +24,24 @@ const { width } = Dimensions.get('window');
 export default function NavigateScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { routes } = useRouteStore();
+  const { routes, startRoute, completeRoute } = useRouteStore();
+  const { user } = useAuthStore();
   const { currentLat, currentLng, isTracking, trackingRouteId, startTracking, stopTracking } = useLocationStore();
-  
+
   const [started, setStarted] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const route = routes.find((r) => r.id === id);
 
   useEffect(() => {
     if (route && route.status === 'active') {
       setStarted(true);
-      if (!isTracking || trackingRouteId !== route.id) {
-        // En un caso real, necesitaríamos el userId, aquí sólo lo iniciamos si no estaba
-        // startTracking(route.id, 'user-id');
+      if (user?.id && (!isTracking || trackingRouteId !== route.id)) {
+        startTracking(route.id, user.id).catch((e) => {
+          console.error('[navigate] auto-startTracking:', e);
+        });
       }
     }
-  }, [route]);
+  }, [route, user?.id]);
 
   if (!route) {
     return (
@@ -48,13 +53,45 @@ export default function NavigateScreen() {
   }
 
   const handleStart = async () => {
-    // Aquí pondríamos updateRouteStatus('active') en Firebase
-    setStarted(true);
-    // startTracking(route.id, userId);
+    if (!route || !user?.id) return;
+    setProcessing(true);
+    try {
+      if (route.status === 'planned') {
+        await startRoute(route.id);
+      }
+      await startTracking(route.id, user.id);
+      setStarted(true);
+    } catch (e: any) {
+      Alert.alert('No se pudo iniciar', e?.message ?? 'Error desconocido');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!route) return;
+    Alert.alert('Finalizar ruta', '¿Confirmas que has llegado al destino? Se detendrá el seguimiento GPS y la ruta quedará completada.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Finalizar',
+        style: 'destructive',
+        onPress: async () => {
+          setProcessing(true);
+          try {
+            await stopTracking();
+            await completeRoute(route.id);
+            router.replace({ pathname: '/route/[id]', params: { id: route.id } } as any);
+          } catch (e: any) {
+            Alert.alert('Error', e?.message ?? 'No se pudo completar la ruta');
+          } finally {
+            setProcessing(false);
+          }
+        },
+      },
+    ]);
   };
 
   const handleStop = async () => {
-    // stopTracking();
     router.back();
   };
 
@@ -141,13 +178,19 @@ export default function NavigateScreen() {
           </View>
 
           {started ? (
-            <TouchableOpacity style={styles.stopBtn} onPress={handleStop}>
-              <Text style={styles.stopBtnText}>Finalizar viaje</Text>
+            <TouchableOpacity
+              style={[styles.stopBtn, processing && { opacity: 0.6 }]}
+              onPress={handleComplete}
+              disabled={processing}
+            >
+              <Flag color="#fff" size={18} />
+              <Text style={styles.stopBtnText}>Finalizar ruta</Text>
             </TouchableOpacity>
           ) : (
             <AppButton
-              label="Comenzar viaje"
+              label={processing ? 'Iniciando...' : 'Comenzar viaje'}
               onPress={handleStart}
+              isLoading={processing}
               fullWidth
               size="lg"
               icon={<Play color="#fff" size={18} fill="#fff" />}
@@ -260,15 +303,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.border.light,
   },
   stopBtn: {
-    backgroundColor: Colors.status.errorBg,
-    borderWidth: 1, borderColor: Colors.status.errorBorder,
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    backgroundColor: Colors.status.success,
     borderRadius: Radius.lg,
     paddingVertical: Spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     width: '100%',
   },
   stopBtnText: {
-    color: Colors.status.error,
+    color: '#fff',
     fontWeight: FontWeight.bold,
     fontSize: FontSize.base,
   },

@@ -1,14 +1,21 @@
 export type DocumentStatus = 'draft' | 'pending' | 'signed' | 'dispatched' | 'completed' | 'cancelled';
 
+export type TransportMode = 'road' | 'maritime' | 'air';
+
+export type DeclarantStatus = 'shipper' | 'consignee' | 'loader' | 'forwarder' | 'carrier';
+
 export interface BusinessEntity {
   id?: string;
   name: string;
   address: string;
   city: string;
   country: string;
+  postalCode?: string;
   contactName?: string;
   contactPhone?: string;
   taxId?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface DangerousGood {
@@ -19,26 +26,75 @@ export interface DangerousGood {
   packingGroup?: string;
   quantity: number;
   unit: string;
+  numberOfPackages?: number;
+  packagingType?: string;
+  netWeight?: number;
+  grossWeight?: number;
   weight?: number;
   flashPoint?: number;
+  segregationGroup?: string;
+  emsCode?: string;
+  validationStatus?: 'pending' | 'valid' | 'invalid';
+  validationNotes?: string;
 }
 
 export interface TransportDocument {
   id: string;
   documentNumber: string;
+  customDocumentNumber?: string;
   status: DocumentStatus;
+
+  transportMode: TransportMode;
+
   expeditor: BusinessEntity;
   recipient: BusinessEntity;
+
+  loader?: BusinessEntity;
+  carrier?: BusinessEntity;
+
+  declarantName?: string;
+  declarantStatus?: DeclarantStatus;
+  declarationPlace?: string;
+
   driverId: string;
   driverName?: string;
+  driverPhone?: string;
   companyId?: string;
+
   vehicleId?: string;
   vehiclePlate?: string;
+  trailerPlate?: string;
+
+  tunnelCode?: string;
+
+  originLat?: number;
+  originLng?: number;
+  destinationLat?: number;
+  destinationLng?: number;
+
+  vesselName?: string;
+  portOfDeparture?: string;
+  portOfDischarge?: string;
+
+  airWaybillNumber?: string;
+  departureAirport?: string;
+  destinationAirport?: string;
+  cargoOnlyAircraft?: boolean;
+
+  containerId?: string;
+  sealNumber?: string;
+  containerType?: string;
+
   transportDate: string;
   dangerousGoods: DangerousGood[];
+
   signatureHash?: string;
+  signatureImageUrl?: string;
+  signedByUid?: string;
   qrCodeData?: string;
   signedAt?: string;
+
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
   notes?: string;

@@ -9,12 +9,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight } from 'lucide-react-native';
+import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight, QrCode } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
 import { useAlertStore } from '../../store/alertStore';
 import StatCard from '../../components/ui/StatCard';
+import OfflineBanner from '../../components/ui/OfflineBanner';
 import AlertBanner from '../../components/ui/AlertBanner';
 import AppCard from '../../components/ui/AppCard';
 import DocumentCard from '../../components/documents/DocumentCard';
@@ -36,6 +37,12 @@ const QUICK_ACTIONS = [
     bg: Colors.status.infoBg,
   },
   {
+    id: 'qr',
+    icon: <QrCode color={Colors.text.primary} size={22} strokeWidth={2} />,
+    label: 'Verificar QR',
+    bg: Colors.background.beige,
+  },
+  {
     id: 'signage',
     icon: <Shield color={Colors.status.success} size={22} strokeWidth={2} />,
     label: 'Validar señal.',
@@ -52,7 +59,7 @@ const QUICK_ACTIONS = [
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { profile, driver } = useAuthStore();
+  const { user, profile } = useAuthStore();
   const { documents, fetchDocuments, isLoading: docsLoading } = useDocumentStore();
   const { routes, fetchRoutes, getActiveRoute, isLoading: routesLoading } = useRouteStore();
   const { alerts, fetchAlerts, getCriticalAlerts, getUnreadCount, generateExpiryAlerts } = useAlertStore();
@@ -60,19 +67,19 @@ export default function DashboardScreen() {
   const [refreshing, setRefreshing] = React.useState(false);
 
   useEffect(() => {
-    if (driver?.id) {
-      fetchDocuments(driver.id);
-      fetchRoutes(driver.id);
-      generateExpiryAlerts().then(() => fetchAlerts(driver.id));
+    if (user?.id) {
+      fetchDocuments();
+      fetchRoutes();
+      generateExpiryAlerts().then(() => fetchAlerts(user.id));
     }
-  }, [driver?.id]);
+  }, [user?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
     await Promise.all([
-      driver?.id ? fetchDocuments(driver.id) : Promise.resolve(),
-      driver?.id ? fetchRoutes(driver.id) : Promise.resolve(),
-      driver?.id ? generateExpiryAlerts().then(() => fetchAlerts(driver!.id)) : Promise.resolve(),
+      user?.id ? fetchDocuments() : Promise.resolve(),
+      user?.id ? fetchRoutes() : Promise.resolve(),
+      user?.id ? generateExpiryAlerts().then(() => fetchAlerts(user!.id)) : Promise.resolve(),
     ]);
     setRefreshing(false);
   };
@@ -116,6 +123,8 @@ export default function DashboardScreen() {
           </View>
         </View>
       </SafeAreaView>
+
+      <OfflineBanner />
 
       <ScrollView
         style={styles.scroll}
@@ -178,6 +187,8 @@ export default function DashboardScreen() {
                     router.push('/(tabs)/routes');
                   } else if (action.id === 'scan') {
                     router.push('/document/digitize' as any);
+                  } else if (action.id === 'qr') {
+                    router.push('/scan' as any);
                   } else if (action.id === 'alerts') {
                     router.push('/profile/alerts' as any);
                   }

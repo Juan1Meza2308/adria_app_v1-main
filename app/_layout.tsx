@@ -8,6 +8,8 @@ import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useAuthStore } from '../store/authStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useLocationStore } from '../store/locationStore';
+import { useConnectivityStore } from '../store/connectivityStore';
+import { useUIStore, useActiveTheme } from '../store/uiStore';
 import {
   addNotificationReceivedListener,
   addNotificationResponseListener,
@@ -17,6 +19,8 @@ function ServicesInitializer() {
   const { user, isAuthenticated, initialize } = useAuthStore();
   const { register, incrementUnread } = useNotificationStore();
   const { syncTrackingState } = useLocationStore();
+  const { initialize: initConnectivity } = useConnectivityStore();
+  const { initialize: initUI } = useUIStore();
   const receivedSub = useRef<ReturnType<typeof addNotificationReceivedListener> | null>(null);
   const responseSub = useRef<ReturnType<typeof addNotificationResponseListener> | null>(null);
 
@@ -24,6 +28,18 @@ function ServicesInitializer() {
   useEffect(() => {
     const unsubscribe = initialize();
     return unsubscribe;
+  }, []);
+
+  // Initialize connectivity watcher (drains offline queue on reconnect)
+  useEffect(() => {
+    const unsub = initConnectivity();
+    return unsub;
+  }, []);
+
+  // Initialize theme listener
+  useEffect(() => {
+    const unsub = initUI();
+    return unsub;
   }, []);
 
   useEffect(() => {
@@ -54,6 +70,7 @@ function ServicesInitializer() {
 
 export default function RootLayout() {
   useFrameworkReady();
+  const theme = useActiveTheme();
 
   return (
     <SafeAreaProvider>
@@ -64,9 +81,11 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="document/[id]" />
         <Stack.Screen name="route/[id]" />
+        <Stack.Screen name="verify/[code]" />
+        <Stack.Screen name="scan" />
         <Stack.Screen name="+not-found" />
       </Stack>
-      <StatusBar style="dark" />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
     </SafeAreaProvider>
   );
 }

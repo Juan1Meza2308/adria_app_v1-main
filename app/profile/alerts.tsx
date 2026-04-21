@@ -24,21 +24,21 @@ const formatDistanceToNow = (isoString: string) => {
 
 export default function AlertsScreen() {
   const router = useRouter();
-  const { driver } = useAuthStore();
+  const { user } = useAuthStore();
   const { alerts, isLoading, fetchAlerts, markAsRead, markAllAsRead, generateExpiryAlerts } = useAlertStore();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (driver?.id) {
-      generateExpiryAlerts().then(() => fetchAlerts(driver.id));
+    if (user?.id) {
+      generateExpiryAlerts().then(() => fetchAlerts(user.id));
     }
-  }, [driver?.id]);
+  }, [user?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (driver?.id) {
+    if (user?.id) {
       await generateExpiryAlerts();
-      await fetchAlerts(driver.id);
+      await fetchAlerts(user.id);
     }
     setRefreshing(false);
   };
@@ -56,7 +56,7 @@ export default function AlertsScreen() {
   };
 
   const handleMarkAllRead = async () => {
-    if (driver?.id) await markAllAsRead(driver.id);
+    if (user?.id) await markAllAsRead(user.id);
   };
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;

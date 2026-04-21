@@ -31,17 +31,17 @@ const FILTERS: { label: string; value: 'all' | DocumentStatus }[] = [
 export default function DocumentsScreen() {
   const router = useRouter();
   const { documents, fetchDocuments, isLoading, filter, setFilter, getFilteredDocuments } = useDocumentStore();
-  const { driver } = useAuthStore();
+  const { user } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    if (driver?.id && documents.length === 0) fetchDocuments(driver.id);
-  }, [driver?.id]);
+    if (user?.id && documents.length === 0) fetchDocuments();
+  }, [user?.id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if (driver?.id) await fetchDocuments(driver.id);
+    if (user?.id) await fetchDocuments();
     setRefreshing(false);
   };
 

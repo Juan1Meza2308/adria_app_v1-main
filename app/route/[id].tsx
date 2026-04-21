@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Platform,
   Share,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -19,7 +20,7 @@ import { useNotificationStore } from '../../store/notificationStore';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
 import AppButton from '../../components/ui/AppButton';
-import RouteMapView from '../../components/routes/RouteMapView';
+import RouteMapView from '../../components/routes/CercaliaWebMap';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 
@@ -188,12 +189,35 @@ function InstructionsPanel({ instructions }: { instructions: { text: string; dis
 export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute } = useRouteStore();
+  const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute, getRouteById } = useRouteStore();
   const { currentLat, currentLng } = useLocationStore();
   const [routeError, setRouteError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [loadingRoute, setLoadingRoute] = useState(false);
 
   const route = routes.find((r) => r.id === id);
+
+  // Si la ruta no está en memoria (recién creada por dispatch, o deep-link), cárgala por ID.
+  useEffect(() => {
+    if (!id || route) return;
+    setLoadingRoute(true);
+    getRouteById(id).finally(() => setLoadingRoute(false));
+  }, [id, route]);
+
+  // Auto-calcular trazado Cercalia al entrar si todavía no existe (como la web).
+  useEffect(() => {
+    if (!route) return;
+    if (route.cercaliaData) return;
+    if (calculatingRouteId === route.id) return;
+    if (
+      !Number.isFinite(route.origin?.coordinates?.lat) ||
+      !Number.isFinite(route.destination?.coordinates?.lat)
+    ) return;
+    calculateCercaliaRoute(route.id).catch((err) => {
+      console.warn('[route detail] auto-calculate falló:', err?.message ?? err);
+      setRouteError(err?.message ?? 'No se pudo calcular la ruta');
+    });
+  }, [route?.id, route?.cercaliaData, calculatingRouteId]);
 
   if (!route) {
     return (
@@ -205,7 +229,11 @@ export default function RouteDetailScreen() {
           <Text style={styles.headerTitle}>Ruta</Text>
         </View>
         <View style={styles.notFound}>
-          <Text style={styles.notFoundText}>Ruta no encontrada</Text>
+          {loadingRoute ? (
+            <ActivityIndicator color={Colors.orange.dark} />
+          ) : (
+            <Text style={styles.notFoundText}>Ruta no encontrada</Text>
+          )}
         </View>
       </SafeAreaView>
     );

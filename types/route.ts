@@ -36,20 +36,30 @@ export interface CercaliaRouteData {
 
 export interface Route {
   id: string;
+  routeNumber?: string;
   documentId?: string;
+  documentNumber?: string;
   driverId: string;
+  driverName?: string;
+  vehicleId?: string;
+  vehiclePlate?: string;
+  companyId?: string;
   status: RouteStatus;
   origin: RouteStop;
   destination: RouteStop;
   stops?: RouteStop[];
   distanceKm: number;
   estimatedDurationMin: number;
+  plannedStart?: string;
   actualStartTime?: string;
   actualEndTime?: string;
   signageStatus: SignageStatus;
   signageScore?: number;
+  signageValidationId?: string;
   currentLat?: number;
   currentLng?: number;
+  currentSpeed?: number;
+  currentStepIndex?: number;
   progressPercent?: number;
   sharingLocation: boolean;
   sharedToken?: string;
