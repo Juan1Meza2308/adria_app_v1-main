@@ -61,15 +61,21 @@ export default function RegisterScreen() {
       );
       const uid = cred.user.uid;
 
-      // 2) Crear doc `users/{uid}` con accountStatus: 'active'
-      //    (para MVP no hay review manual; si se quiere flow de aprobación,
-      //    cambiar a 'pending' y activar desde backoffice web).
+      // 2) Crear doc `users/{uid}` con accountStatus: 'pending'.
+      //    La web activa al conductor en /admin/approvals (onboardingService.approveUser).
+      //    En pantalla de pending, authStore escucha y redirige a (tabs) cuando
+      //    Firestore flipa a 'active'.
+      //
+      //    Durante desarrollo puedes saltarte el review manual:
+      //    - Abre Firebase Console > Firestore > users/{uid}
+      //    - Cambia accountStatus a "active"
+      //    - La app móvil se redirige sola al dashboard.
       await setDoc(doc(db, 'users', uid), {
         fullName: formData.fullName.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim() || null,
         role: 'driver',
-        accountStatus: 'active',
+        accountStatus: 'pending',
         driverType, // 'empresa' | 'autonomo'
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

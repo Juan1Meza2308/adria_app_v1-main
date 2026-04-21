@@ -14,10 +14,16 @@ function TabIcon({ icon, color, focused }: { icon: React.ReactNode; color: strin
 }
 
 export default function TabsLayout() {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, profile } = useAuthStore();
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/login" />;
+  }
+
+  // Bloqueo: si la cuenta está pendiente de aprobación o rechazada, no
+  // dejamos que entre a tabs. El guard de (auth) la redirigirá a /pending.
+  if (profile?.accountStatus === 'pending' || profile?.accountStatus === 'rejected') {
+    return <Redirect href="/(auth)/pending" />;
   }
 
   return (

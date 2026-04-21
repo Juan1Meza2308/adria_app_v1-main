@@ -1,11 +1,26 @@
-import { Redirect, Stack } from 'expo-router';
+import { usePathname, Redirect, Stack } from 'expo-router';
 import { useAuthStore } from '../../store/authStore';
 
 export default function AuthLayout() {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, profile } = useAuthStore();
+  const pathname = usePathname();
 
   if (isAuthenticated) {
-    return <Redirect href="/(tabs)" />;
+    const status = profile?.accountStatus;
+    // Cuenta pendiente de aprobación → mantenerla en la pantalla de pending.
+    // (Si ya está en /pending no re-redirigir para no hacer loop.)
+    if (status === 'pending') {
+      if (pathname !== '/pending' && pathname !== '/(auth)/pending') {
+        return <Redirect href="/(auth)/pending" />;
+      }
+    } else if (status === 'rejected') {
+      // Cuenta rechazada: la dejamos en login/onboarding con mensaje.
+      // (No hay pantalla específica de rechazo por ahora.)
+      // El usuario tendría que cerrar sesión.
+    } else {
+      // active / undefined (legacy): al dashboard.
+      return <Redirect href="/(tabs)" />;
+    }
   }
 
   return (

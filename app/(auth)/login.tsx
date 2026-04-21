@@ -40,9 +40,11 @@ export default function LoginScreen() {
     setError('');
     try {
       await signIn(email, password);
-      router.replace('/(tabs)');
-    } catch {
-      setError('Credenciales incorrectas. Inténtalo de nuevo.');
+      // No navegamos manualmente: el guard de (auth)/_layout.tsx detecta
+      // `isAuthenticated` y redirige según `accountStatus`
+      // (active → tabs, pending → pending screen, rejected → onboarding).
+    } catch (e: any) {
+      setError(e?.message ?? 'No se pudo iniciar sesión.');
     }
   };
 

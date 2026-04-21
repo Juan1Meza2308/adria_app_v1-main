@@ -13,13 +13,33 @@ interface AuthStore {
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   setLoading: (loading: boolean) => void;
+  refreshProfile: () => Promise<void>;
+}
+
+async function fetchUserDocWithRetry(uid: string, attempts = 4): Promise<Record<string, any>> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const snap: any = await getDoc(doc(db, 'users', uid));
+      // RNFirebase expone `.exists` como función en algunas versiones y como
+      // property en otras. Soportamos ambas.
+      const exists = typeof snap.exists === 'function' ? snap.exists() : !!snap.exists;
+      if (exists) {
+        const data = snap.data();
+        if (data) return data;
+      }
+      lastError = new Error(`User document not found for uid: ${uid}`);
+    } catch (e) {
+      lastError = e;
+    }
+    const delay = 400 * Math.pow(1.6, i); // 400, 640, 1024, 1638 ms
+    await new Promise((r) => setTimeout(r, delay));
+  }
+  throw lastError ?? new Error('No se pudo cargar el perfil tras varios intentos.');
 }
 
 async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: Driver | null }> {
-  const userSnap = await getDoc(doc(db, 'users', uid));
-  if (!userSnap.exists) throw new Error(`User document not found in Firestore for uid: ${uid}`);
-
-  const data = userSnap.data()!;
+  const data = await fetchUserDocWithRetry(uid);
   const profile: Profile = {
     id: uid,
     userId: uid,
@@ -78,8 +98,16 @@ export const useAuthStore = create<AuthStore>((set) => ({
             createdAt: firebaseUser.metadata.creationTime ?? new Date().toISOString(),
           };
           set({ user, profile, driver, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          console.error('[Auth] fetchUserData failed for user:', error);
+        } catch (error: any) {
+          console.error('[Auth] fetchUserData failed for user:', firebaseUser.uid, error?.message ?? error);
+          // Si tras los reintentos el perfil no carga: desconectamos para evitar
+          // que la app quede colgada autenticada pero sin perfil. Usuario puede
+          // reintentar login con mejor red o pedir ayuda al admin.
+          try {
+            await firebaseAuth.signOut();
+          } catch (_) {
+            // ignore
+          }
           set({ user: null, profile: null, driver: null, isAuthenticated: false, isLoading: false });
         }
       } else {
@@ -119,4 +147,18 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   setLoading: (loading) => set({ isLoading: loading }),
+
+  // Re-lee users/{uid} y drivers/{...} sin pasar por onAuthStateChanged.
+  // Útil para pantallas que necesitan comprobar cambios hechos por el admin
+  // (ej: pending.tsx polling para detectar activación).
+  refreshProfile: async () => {
+    const fbUser = firebaseAuth.currentUser;
+    if (!fbUser) return;
+    try {
+      const { profile, driver } = await fetchUserData(fbUser.uid);
+      set({ profile, driver });
+    } catch (e) {
+      console.warn('[Auth] refreshProfile failed:', e);
+    }
+  },
 }));
