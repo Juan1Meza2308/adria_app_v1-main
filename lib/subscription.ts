@@ -45,22 +45,17 @@ export const PLANS: Record<SubscriptionPlan, PlanDefinition> = {
 export function canAccessFeature(driver: Driver | null, feature: AppFeature): boolean {
   if (!driver) return false;
 
-  const planId = driver.subscriptionPlan ?? 'free';
+  const planId = (driver.subscriptionPlan ?? 'free') as SubscriptionPlan;
   const status = driver.subscriptionStatus;
+  const planDef = PLANS[planId] ?? PLANS.free;
 
-  // 1. If active subscription, check plan features
   if (status === 'active') {
-    return PLANS[planId].features.includes(feature);
+    return planDef.features.includes(feature);
   }
-
-  // 2. If trialing, allow Conductor level features
   if (status === 'trialing') {
-    // During trial, user gets 'conductor' level access
-    return PLANS['conductor'].features.includes(feature);
+    return PLANS.conductor.features.includes(feature);
   }
-
-  // 3. If past_due or canceled, fallback to free features
-  return PLANS['free'].features.includes(feature);
+  return PLANS.free.features.includes(feature);
 }
 
 /**

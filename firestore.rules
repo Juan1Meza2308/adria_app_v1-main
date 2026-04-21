@@ -2,39 +2,307 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Perfil de usuario — solo el propio usuario
+    // ──────────────────────────────────────────────
+    // Helper functions
+    // ──────────────────────────────────────────────
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuth() && userExists() && role in getUserData().roles;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    // ──────────────────────────────────────────────
+    // Users collection
+    // ──────────────────────────────────────────────
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
 
-    // Conductores — el conductor puede leer su propio doc,
-    // y cualquier usuario autenticado puede buscar por userId
-    match /drivers/{driverId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Documentos de transporte — usuario autenticado puede leer/escribir
-    // Las queries ya filtran por driverId del lado del cliente
-    match /transportDocuments/{docId} {
-      allow read, write: if request.auth != null;
-
-      match /dangerousGoods/{goodId} {
-        allow read, write: if request.auth != null;
+      // AI Usage subcollection
+      match /aiUsage/{docId} {
+        allow read, write: if isAuth() && (isOwner(userId) || isAdmin());
       }
     }
 
-    // Rutas — usuario autenticado puede leer/escribir
-    match /routes/{routeId} {
-      allow read, write: if request.auth != null;
+    // ──────────────────────────────────────────────
+    // Profiles collection (migrated user data)
+    // ──────────────────────────────────────────────
+    match /profiles/{profileId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
     }
 
-    // Alertas — usuario autenticado puede leer/escribir
+    // ──────────────────────────────────────────────
+    // Companies collection
+    // ──────────────────────────────────────────────
+    match /companies/{companyId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Drivers collection
+    // ──────────────────────────────────────────────
+    match /drivers/{driverId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Loaders collection (Campo 5 - cargadores)
+    // ──────────────────────────────────────────────
+    match /loaders/{loaderId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAuth();
+    }
+
+    // ──────────────────────────────────────────────
+    // Transport Documents collection
+    // ──────────────────────────────────────────────
+    match /transportDocuments/{documentId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+
+      // Dangerous Goods subcollection
+      match /dangerousGoods/{goodId} {
+        allow read, write: if isAuth();
+      }
+
+      // Comments subcollection
+      match /comments/{commentId} {
+        allow read: if isAuth();
+        allow create: if isAuth();
+        allow update: if isAuth() && resource.data.authorId == request.auth.uid;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Routes collection
+    // ──────────────────────────────────────────────
+    match /routes/{routeId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+
+      // Tracking Points subcollection
+      match /trackingPoints/{pointId} {
+        allow read, write: if isAuth();
+      }
+
+      // Alerts subcollection
+      match /alerts/{alertId} {
+        allow read, write: if isAuth();
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Shared Routes - public read for sharing links
+    // ──────────────────────────────────────────────
+    match /sharedRoutes/{sharedRouteId} {
+      allow read: if true;
+      allow create: if isAuth();
+      allow update, delete: if isAuth() && (
+        resource.data.createdBy == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ──────────────────────────────────────────────
+    // Signage Validations collection
+    // ──────────────────────────────────────────────
+    match /signageValidations/{validationId} {
+      allow read, write: if isAuth();
+
+      // Photos subcollection
+      match /photos/{photoId} {
+        allow read, write: if isAuth();
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Alerts collection (top-level)
+    // ──────────────────────────────────────────────
     match /alerts/{alertId} {
-      allow read, write: if request.auth != null;
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Vehicles collection
+    // ──────────────────────────────────────────────
+    match /vehicles/{vehicleId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Informes Anuales (Annual Reports)
+    // ──────────────────────────────────────────────
+    match /informesAnuales/{reportId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Driver Documents collection
+    // ──────────────────────────────────────────────
+    match /driverDocuments/{docId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Generated Reports collection
+    // ──────────────────────────────────────────────
+    match /generatedReports/{reportId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Report Logs collection
+    // ──────────────────────────────────────────────
+    match /reportLogs/{logId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+
+    // ──────────────────────────────────────────────
+    // UN Materials collection (reference data)
+    // ──────────────────────────────────────────────
+    match /unMaterials/{unNumber} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Company Documents collection
+    // ──────────────────────────────────────────────
+    match /companyDocuments/{docId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Digitized Documents collection
+    // ──────────────────────────────────────────────
+    match /digitizedDocuments/{docId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Subscription Plans collection
+    // ──────────────────────────────────────────────
+    match /subscriptionPlans/{planId} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Audit Logs collection (immutable)
+    // ──────────────────────────────────────────────
+    match /auditLogs/{logId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+
+    // ──────────────────────────────────────────────
+    // Invitations collection
+    // ──────────────────────────────────────────────
+    match /invitations/{invitationId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Driver Invitations collection
+    // ──────────────────────────────────────────────
+    match /driverInvitations/{invitationId} {
+      allow read: if isAuth();
+      allow create, update: if isAuth();
+      allow delete: if isAdmin();
+    }
+
+    // ──────────────────────────────────────────────
+    // Email Logs collection (immutable)
+    // ──────────────────────────────────────────────
+    match /emailLogs/{logId} {
+      allow read: if isAuth();
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+
+    // ──────────────────────────────────────────────
+    // Stripe Events collection (cloud functions only)
+    // ──────────────────────────────────────────────
+    match /stripeEvents/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ──────────────────────────────────────────────
+    // Payment History collection
+    // ──────────────────────────────────────────────
+    match /paymentHistory/{paymentId} {
+      allow read: if isAuth();
+      allow write: if false;
     }
   }
 }

@@ -25,7 +25,10 @@ const getStripe = () => {
 const getStripeWebhookSecret = () => { var _a; return process.env.STRIPE_WEBHOOK_SECRET || ((_a = functions.config().stripe) === null || _a === void 0 ? void 0 : _a.webhook_secret); };
 // Renamed from createCheckoutSession to avoid collision with the web
 // platform's function of the same name deployed to the same Firebase project.
-exports.createCheckoutSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
+exports.createCheckoutSessionMobile = functions
+    .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+    .region("europe-west1")
+    .https.onCall(async (data, context) => {
     if (!context.auth) {
         throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
     }
@@ -76,7 +79,10 @@ exports.createCheckoutSessionMobile = functions.region("europe-west1").https.onC
     return { url: session.url };
 });
 // Renamed from createPortalSession for the same reason as createCheckoutSessionMobile.
-exports.createPortalSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
+exports.createPortalSessionMobile = functions
+    .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+    .region("europe-west1")
+    .https.onCall(async (data, context) => {
     if (!context.auth) {
         throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
     }
@@ -97,7 +103,10 @@ exports.createPortalSessionMobile = functions.region("europe-west1").https.onCal
 });
 // Renamed from stripeWebhook to avoid collision with the web platform's
 // webhook. Stripe Dashboard must be configured with this new endpoint URL.
-exports.stripeWebhookMobile = functions.region("europe-west1").https.onRequest(async (req, res) => {
+exports.stripeWebhookMobile = functions
+    .runWith({ secrets: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] })
+    .region("europe-west1")
+    .https.onRequest(async (req, res) => {
     var _a, _b;
     const sig = req.headers["stripe-signature"];
     const webhookSecret = getStripeWebhookSecret();

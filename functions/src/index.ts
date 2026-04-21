@@ -24,7 +24,10 @@ const getStripeWebhookSecret = (): string | undefined =>
 
 // Renamed from createCheckoutSession to avoid collision with the web
 // platform's function of the same name deployed to the same Firebase project.
-export const createCheckoutSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
+export const createCheckoutSessionMobile = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+  .region("europe-west1")
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
   }
@@ -84,7 +87,10 @@ export const createCheckoutSessionMobile = functions.region("europe-west1").http
 });
 
 // Renamed from createPortalSession for the same reason as createCheckoutSessionMobile.
-export const createPortalSessionMobile = functions.region("europe-west1").https.onCall(async (data, context) => {
+export const createPortalSessionMobile = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY"] })
+  .region("europe-west1")
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
   }
@@ -112,7 +118,10 @@ export const createPortalSessionMobile = functions.region("europe-west1").https.
 
 // Renamed from stripeWebhook to avoid collision with the web platform's
 // webhook. Stripe Dashboard must be configured with this new endpoint URL.
-export const stripeWebhookMobile = functions.region("europe-west1").https.onRequest(async (req, res) => {
+export const stripeWebhookMobile = functions
+  .runWith({ secrets: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] })
+  .region("europe-west1")
+  .https.onRequest(async (req, res) => {
   const sig = req.headers["stripe-signature"];
 
   const webhookSecret = getStripeWebhookSecret();
