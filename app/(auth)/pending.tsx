@@ -1,12 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, CircleCheck as CheckCircle, Mail } from 'lucide-react-native';
+import { Clock, CircleCheck as CheckCircle, Mail, LogOut } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
+import { useAuthStore } from '../../store/authStore';
 
 const STEPS = [
   { icon: <CheckCircle color={Colors.status.success} size={20} />, label: 'Solicitud enviada', done: true },
@@ -16,6 +17,32 @@ const STEPS = [
 
 export default function PendingApprovalScreen() {
   const router = useRouter();
+  const { profile, isAuthenticated, signOut } = useAuthStore();
+
+  // Si la cuenta ya está activa, redirigir al dashboard automáticamente.
+  useEffect(() => {
+    if (isAuthenticated && profile?.accountStatus === 'active') {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, profile?.accountStatus]);
+
+  const handleLogout = () => {
+    Alert.alert('Cerrar sesión', '¿Salir de esta cuenta?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await signOut();
+          } catch (e) {
+            // silent
+          }
+          router.replace('/(auth)/onboarding');
+        },
+      },
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -52,10 +79,11 @@ export default function PendingApprovalScreen() {
 
         <View style={styles.actions}>
           <AppButton
-            label="Volver al inicio"
-            onPress={() => router.replace('/(auth)/login')}
+            label="Cerrar sesión"
+            onPress={handleLogout}
             variant="outline"
             fullWidth
+            icon={<LogOut color={Colors.orange.dark} size={16} />}
           />
         </View>
       </View>

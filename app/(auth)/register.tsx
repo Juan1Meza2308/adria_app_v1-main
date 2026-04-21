@@ -12,10 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, Mail, Phone, Lock, Building2, ChevronLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { collection, doc, setDoc, serverTimestamp } from '@react-native-firebase/firestore';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+import { firebaseAuth, db } from '../../lib/firebase';
 
 type DriverType = 'empresa' | 'autonomo';
 
@@ -45,11 +47,67 @@ export default function RegisterScreen() {
       setError('Las contraseñas no coinciden.');
       return;
     }
+    if (formData.password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
     setError('');
     setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setIsLoading(false);
-    router.replace('/(auth)/pending');
+    try {
+      // 1) Crear la cuenta en Firebase Auth
+      const cred = await firebaseAuth.createUserWithEmailAndPassword(
+        formData.email.trim(),
+        formData.password,
+      );
+      const uid = cred.user.uid;
+
+      // 2) Crear doc `users/{uid}` con accountStatus: 'active'
+      //    (para MVP no hay review manual; si se quiere flow de aprobación,
+      //    cambiar a 'pending' y activar desde backoffice web).
+      await setDoc(doc(db, 'users', uid), {
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim() || null,
+        role: 'driver',
+        accountStatus: 'active',
+        driverType, // 'empresa' | 'autonomo'
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      // 3) Crear doc `drivers/{autoId}` canónico vinculado por userId
+      const driverRef = doc(collection(db, 'drivers'));
+      await setDoc(driverRef, {
+        userId: uid,
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim() || null,
+        licenseNumber: formData.licenseNumber.trim() || null,
+        adrCertificateNumber: formData.adrCertNumber.trim() || null,
+        tipo_autonomo: driverType === 'autonomo' ? 'conductor' : null,
+        companyId: null, // empresa se asigna luego por admin
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      // authStore detectará el login vía onAuthStateChanged y navegará solo.
+      // El guard del layout (_layout.tsx) hará Redirect a (tabs).
+    } catch (e: any) {
+      const code = e?.code ?? '';
+      if (code === 'auth/email-already-in-use') {
+        setError('Este correo ya está registrado. Inicia sesión.');
+      } else if (code === 'auth/invalid-email') {
+        setError('Correo electrónico no válido.');
+      } else if (code === 'auth/weak-password') {
+        setError('Contraseña demasiado débil.');
+      } else if (code === 'auth/network-request-failed') {
+        setError('Sin conexión. Revisa tu internet.');
+      } else {
+        setError(e?.message ?? 'No se pudo crear la cuenta.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
