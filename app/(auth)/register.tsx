@@ -12,12 +12,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, Mail, Phone, Lock, Building2, ChevronLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { collection, doc, setDoc, serverTimestamp } from '@react-native-firebase/firestore';
+import firestoreDefault from '@react-native-firebase/firestore';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import { firebaseAuth, db } from '../../lib/firebase';
+
+// Helper: serverTimestamp namespaced.
+const serverTs = () => firestoreDefault.FieldValue.serverTimestamp();
 
 type DriverType = 'empresa' | 'autonomo';
 
@@ -70,20 +73,30 @@ export default function RegisterScreen() {
       //    - Abre Firebase Console > Firestore > users/{uid}
       //    - Cambia accountStatus a "active"
       //    - La app móvil se redirige sola al dashboard.
-      await setDoc(doc(db, 'users', uid), {
+      // Schema alineado con Adria Web `/admin/approvals` + onboardingService:
+      //   - `roles` es un ARRAY (la web filtra con `roles.includes('driver')`).
+      //     Si escribimos `role: 'driver'` (string) el panel no muestra al user.
+      //   - `tipoAutonomo` y `tipo` ayudan al render del panel admin.
+      await db.collection('users').doc(uid).set({
         fullName: formData.fullName.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim() || null,
-        role: 'driver',
+        roles: ['driver'],
+        role: 'driver', // compat legacy (algún código viejo aún lo mira)
         accountStatus: 'pending',
         driverType, // 'empresa' | 'autonomo'
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        tipoAutonomo: driverType === 'autonomo' ? 'conductor' : null,
+        tipo: driverType === 'autonomo' ? 'autonomo' : 'empresa',
+        driverLicense: formData.licenseNumber.trim() || null,
+        requestedAt: serverTs(),
+        approvedAt: null,
+        approvedBy: null,
+        createdAt: serverTs(),
+        updatedAt: serverTs(),
       });
 
       // 3) Crear doc `drivers/{autoId}` canónico vinculado por userId
-      const driverRef = doc(collection(db, 'drivers'));
-      await setDoc(driverRef, {
+      await db.collection('drivers').add({
         userId: uid,
         fullName: formData.fullName.trim(),
         email: formData.email.trim().toLowerCase(),
@@ -92,8 +105,8 @@ export default function RegisterScreen() {
         adrCertificateNumber: formData.adrCertNumber.trim() || null,
         tipo_autonomo: driverType === 'autonomo' ? 'conductor' : null,
         companyId: null, // empresa se asigna luego por admin
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: serverTs(),
+        updatedAt: serverTs(),
       });
 
       // authStore detectará el login vía onAuthStateChanged y navegará solo.

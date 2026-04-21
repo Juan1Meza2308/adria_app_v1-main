@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { User, Profile, Driver } from '../types/auth';
 import { firebaseAuth, db } from '../lib/firebase';
-import { collection, query, where, limit, getDocs, doc, getDoc } from '@react-native-firebase/firestore';
+
+// Usamos la API namespaced directamente a través de `db = firestore()`.
+// La API modular (getDoc, doc) daba el error "Property 'data' doesn't exist"
+// al leer docs recién creados por la race condition del signup.
 
 interface AuthStore {
   user: User | null;
@@ -20,17 +23,15 @@ async function fetchUserDocWithRetry(uid: string, attempts = 4): Promise<Record<
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      const snap: any = await getDoc(doc(db, 'users', uid));
-      // RNFirebase expone `.exists` como función en algunas versiones y como
-      // property en otras. Soportamos ambas.
-      const exists = typeof snap.exists === 'function' ? snap.exists() : !!snap.exists;
-      if (exists) {
-        const data = snap.data();
-        if (data) return data;
-      }
+      const snap = await db.collection('users').doc(uid).get();
+      // En RNFirebase namespaced: `snap.exists` es property boolean,
+      // `snap.data()` es método que devuelve undefined si no existe.
+      const data = snap.data();
+      if (data) return data;
       lastError = new Error(`User document not found for uid: ${uid}`);
-    } catch (e) {
+    } catch (e: any) {
       lastError = e;
+      console.warn(`[Auth] fetch user attempt ${i + 1}/${attempts} failed:`, e?.message ?? e);
     }
     const delay = 400 * Math.pow(1.6, i); // 400, 640, 1024, 1638 ms
     await new Promise((r) => setTimeout(r, delay));
@@ -50,13 +51,15 @@ async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: D
     companyId: data.companyId ?? undefined,
   };
 
-  const driverQuery = await getDocs(
-    query(collection(db, 'drivers'), where('userId', '==', uid), limit(1))
-  );
+  const driverSnap = await db
+    .collection('drivers')
+    .where('userId', '==', uid)
+    .limit(1)
+    .get();
 
   let driver: Driver | null = null;
-  if (!driverQuery.empty) {
-    const driverDoc = driverQuery.docs[0];
+  if (!driverSnap.empty) {
+    const driverDoc = driverSnap.docs[0];
     const d = driverDoc.data();
     driver = {
       id: driverDoc.id,
