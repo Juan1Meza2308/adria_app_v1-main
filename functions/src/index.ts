@@ -1,6 +1,7 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import Stripe from "stripe";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -109,7 +110,9 @@ export const createPortalSessionMobile = functions.region("europe-west1").https.
   return { url: portalSession.url };
 });
 
-export const stripeWebhook = functions.region("europe-west1").https.onRequest(async (req, res) => {
+// Renamed from stripeWebhook to avoid collision with the web platform's
+// webhook. Stripe Dashboard must be configured with this new endpoint URL.
+export const stripeWebhookMobile = functions.region("europe-west1").https.onRequest(async (req, res) => {
   const sig = req.headers["stripe-signature"];
 
   const webhookSecret = getStripeWebhookSecret();
@@ -204,3 +207,284 @@ export const stripeWebhook = functions.region("europe-west1").https.onRequest(as
     res.status(500).send(`Server Error: ${err.message}`);
   }
 });
+
+// ============================================================
+// ADR Signage Validation (Gemini Vision)
+// ============================================================
+
+const SIGNAGE_PROMPT = `Eres un inspector experto en señalización ADR según el capítulo 5.3 del Acuerdo Europeo para el Transporte Internacional de Mercancías Peligrosas por Carretera.
+
+Analiza la foto proporcionada del vehículo de transporte y evalúa el cumplimiento de la señalización ADR visible.
+
+CONTEXTO:
+- La foto corresponde a una posición concreta del vehículo: {{POSITION}}
+- El conductor debe mostrar paneles naranjas, etiquetas de peligro y marcas requeridas según ADR 5.3.
+- Señalización esperada típica: paneles naranjas rectangulares (con o sin número UN/Kemler), etiquetas de peligro en forma de rombo según la clase ADR (ej: Clase 3 inflamable, Clase 8 corrosivo), marcas de contaminante acuático cuando aplique, marca de material a temperatura elevada si aplica.
+- Para CISTERNAS: exige paneles naranjas con número Kemler/UN y etiquetas de peligro visibles en laterales y trasero.
+- Para CARGA GENERAL (bultos): normalmente basta paneles naranjas simples (sin número) delante y detrás.
+
+INSTRUCCIONES DE EVALUACIÓN:
+- score: entero 0-100. 100 = cumplimiento total. <60 = no conforme.
+- result: "passed" (>=80 y sin incidencias críticas), "warning" (60-79 o incidencias menores/mayores), "failed" (<60 o incidencias críticas).
+- vehicle_type: "cisterna" o "carga_general" según lo que veas.
+- positions_analyzed: UNA entrada por la posición solicitada ("{{POSITION}}"). Solo incluye otras posiciones si son claramente visibles en la misma foto.
+- issues: lista de irregularidades. severity: "critical" (riesgo grave o ausencia total de señalización obligatoria), "major" (señalización incorrecta/ilegible), "minor" (detalle estético, suciedad, etc.).
+- summary: 1-2 frases en español con el veredicto.
+- adr_class_detected: clase ADR visible (ej: "3", "8", "2.1"). Null si no se detecta.
+- un_number_detected: número UN de 4 dígitos (ej: "1203"). Null si no se detecta.
+
+RESPONDE EXCLUSIVAMENTE CON UN JSON VÁLIDO QUE CUMPLA ESTE SCHEMA EXACTO (sin markdown, sin comentarios):
+
+{
+  "score": 0,
+  "result": "passed" | "warning" | "failed",
+  "vehicle_type": "cisterna" | "carga_general",
+  "positions_analyzed": [
+    {
+      "position": "front" | "rear" | "left_side" | "right_side",
+      "detected": true | false,
+      "compliant": true | false,
+      "issues": ["string"]
+    }
+  ],
+  "issues": [
+    {
+      "position": "front" | "rear" | "left_side" | "right_side",
+      "description": "string",
+      "severity": "critical" | "major" | "minor"
+    }
+  ],
+  "summary": "string",
+  "adr_class_detected": "string | null",
+  "un_number_detected": "string | null"
+}`;
+
+type SignagePosition = "front" | "rear" | "left_side" | "right_side";
+type VehicleType = "cisterna" | "carga_general";
+type ValidationResult = "passed" | "warning" | "failed";
+
+interface GeminiSignageResponse {
+  score: number;
+  result: ValidationResult;
+  vehicle_type: VehicleType;
+  positions_analyzed: Array<{
+    position: SignagePosition;
+    detected: boolean;
+    compliant: boolean;
+    issues: string[];
+  }>;
+  issues: Array<{
+    position: SignagePosition;
+    description: string;
+    severity: "critical" | "major" | "minor";
+  }>;
+  summary: string;
+  adr_class_detected?: string;
+  un_number_detected?: string;
+}
+
+let geminiInstance: GoogleGenerativeAI | null = null;
+const getGemini = (): GoogleGenerativeAI => {
+  if (geminiInstance) return geminiInstance;
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "GEMINI_API_KEY no configurado."
+    );
+  }
+  geminiInstance = new GoogleGenerativeAI(key);
+  return geminiInstance;
+};
+
+const VALID_POSITIONS: SignagePosition[] = ["front", "rear", "left_side", "right_side"];
+
+const parseSignageResponse = (raw: string): GeminiSignageResponse => {
+  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error("Gemini response did not contain JSON");
+  }
+  const parsed = JSON.parse(jsonMatch[0]);
+
+  const score = Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 0)));
+  const result: ValidationResult =
+    parsed.result === "passed" || parsed.result === "warning" || parsed.result === "failed"
+      ? parsed.result
+      : score >= 80
+      ? "passed"
+      : score >= 60
+      ? "warning"
+      : "failed";
+
+  const vehicle_type: VehicleType =
+    parsed.vehicle_type === "cisterna" ? "cisterna" : "carga_general";
+
+  const positions_analyzed = Array.isArray(parsed.positions_analyzed)
+    ? parsed.positions_analyzed
+        .filter((p: any) => VALID_POSITIONS.includes(p?.position))
+        .map((p: any) => ({
+          position: p.position as SignagePosition,
+          detected: Boolean(p.detected),
+          compliant: Boolean(p.compliant),
+          issues: Array.isArray(p.issues) ? p.issues.map(String) : [],
+        }))
+    : [];
+
+  const issues = Array.isArray(parsed.issues)
+    ? parsed.issues
+        .filter((i: any) => VALID_POSITIONS.includes(i?.position))
+        .map((i: any) => ({
+          position: i.position as SignagePosition,
+          description: String(i.description || ""),
+          severity:
+            i.severity === "critical" || i.severity === "major" || i.severity === "minor"
+              ? i.severity
+              : "minor",
+        }))
+    : [];
+
+  return {
+    score,
+    result,
+    vehicle_type,
+    positions_analyzed,
+    issues,
+    summary: String(parsed.summary || ""),
+    adr_class_detected: parsed.adr_class_detected
+      ? String(parsed.adr_class_detected)
+      : undefined,
+    un_number_detected: parsed.un_number_detected
+      ? String(parsed.un_number_detected)
+      : undefined,
+  };
+};
+
+export const analyzeSignagePhoto = functions
+  .runWith({
+    secrets: ["GEMINI_API_KEY"],
+    memory: "512MB",
+    timeoutSeconds: 120,
+  })
+  .region("europe-west1")
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
+    }
+
+    const { imageBase64, position, routeId, driverId } = data ?? {};
+
+    if (!imageBase64 || typeof imageBase64 !== "string") {
+      throw new functions.https.HttpsError("invalid-argument", "Falta imageBase64.");
+    }
+    if (!VALID_POSITIONS.includes(position)) {
+      throw new functions.https.HttpsError("invalid-argument", "position inválida.");
+    }
+    if (!routeId || typeof routeId !== "string") {
+      throw new functions.https.HttpsError("invalid-argument", "Falta routeId.");
+    }
+    if (!driverId || typeof driverId !== "string") {
+      throw new functions.https.HttpsError("invalid-argument", "Falta driverId.");
+    }
+    if (driverId !== context.auth.uid) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "driverId no coincide con el usuario autenticado."
+      );
+    }
+
+    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+    const imgBuffer = Buffer.from(cleanBase64, "base64");
+
+    const validationRef = db.collection("signageValidations").doc();
+    const validationId = validationRef.id;
+
+    const storagePath = `signage/${routeId}/${validationId}.jpg`;
+    const bucket = admin.storage().bucket();
+    const file = bucket.file(storagePath);
+
+    try {
+      await file.save(imgBuffer, {
+        metadata: {
+          contentType: "image/jpeg",
+          metadata: { routeId, driverId, position },
+        },
+        resumable: false,
+      });
+    } catch (err: any) {
+      functions.logger.error("Storage upload failed", err);
+      throw new functions.https.HttpsError("internal", "No se pudo subir la imagen.");
+    }
+
+    let photoUrl: string;
+    try {
+      const [signedUrl] = await file.getSignedUrl({
+        action: "read",
+        expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      });
+      photoUrl = signedUrl;
+    } catch (err: any) {
+      functions.logger.warn("Signed URL failed, falling back to gs path", err);
+      photoUrl = `gs://${bucket.name}/${storagePath}`;
+    }
+
+    let geminiResult: GeminiSignageResponse;
+    try {
+      const model = getGemini().getGenerativeModel({
+        model: "gemini-2.5-flash",
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+        },
+      });
+
+      const prompt = SIGNAGE_PROMPT.replace(/\{\{POSITION\}\}/g, position);
+
+      const aiResp = await model.generateContent([
+        {
+          inlineData: {
+            mimeType: "image/jpeg",
+            data: cleanBase64,
+          },
+        },
+        { text: prompt },
+      ]);
+
+      const text = aiResp.response.text();
+      geminiResult = parseSignageResponse(text);
+    } catch (err: any) {
+      functions.logger.error("Gemini analysis failed", err);
+      await file.delete().catch(() => undefined);
+      throw new functions.https.HttpsError(
+        "internal",
+        `Error al analizar la imagen: ${err?.message ?? "desconocido"}`
+      );
+    }
+
+    try {
+      await validationRef.set({
+        route_id: routeId,
+        driver_id: driverId,
+        position,
+        score: geminiResult.score,
+        result: geminiResult.result,
+        vehicle_type: geminiResult.vehicle_type,
+        positions_analyzed: geminiResult.positions_analyzed,
+        issues: geminiResult.issues,
+        summary: geminiResult.summary,
+        adr_class_detected: geminiResult.adr_class_detected ?? null,
+        un_number_detected: geminiResult.un_number_detected ?? null,
+        photo_url: photoUrl,
+        storage_path: storagePath,
+        created_at: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (err: any) {
+      functions.logger.error("Firestore write failed", err);
+      throw new functions.https.HttpsError("internal", "No se pudo guardar la validación.");
+    }
+
+    return {
+      ...geminiResult,
+      validationId,
+    };
+  });
+
