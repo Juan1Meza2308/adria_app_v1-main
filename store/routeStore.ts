@@ -189,9 +189,11 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
         selectedRoute: state.selectedRoute?.id === routeId ? updatedRoute : state.selectedRoute,
         calculatingRouteId: null,
       }));
-    } catch {
+    } catch (err: any) {
       set({ calculatingRouteId: null });
-      throw new Error('No se pudo calcular la ruta con Cercalia. Inténtalo de nuevo.');
+      const detail = err?.message ?? 'Error desconocido';
+      console.error('[routeStore] calculateCercaliaRoute:', detail, err);
+      throw new Error(`No se pudo calcular la ruta con Cercalia: ${detail}`);
     }
   },
 
@@ -210,13 +212,34 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
       updatedAt: now,
     };
     if (status === 'active') updates.actualStartTime = now;
-    if (status === 'completed') updates.actualEndTime = now;
+    if (status === 'completed') {
+      updates.actualEndTime = now;
+      updates.sharingLocation = false;
+      updates.progressPercent = 100;
+    }
 
     try {
       await updateDoc(doc(db, 'routes', routeId), updates);
     } catch (error) {
       console.error('[routeStore] updateRouteStatus error:', error);
       throw error;
+    }
+
+    // Si la ruta se completa, propagar estado al documento de transporte asociado.
+    // Dispatched -> completed es la transición de negocio esperada.
+    if (status === 'completed') {
+      const route = get().routes.find((r) => r.id === routeId);
+      if (route?.documentId) {
+        try {
+          await updateDoc(doc(db, 'transportDocuments', route.documentId), {
+            status: 'completed',
+            completedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (e) {
+          console.warn('[routeStore] no pudo propagar estado al documento:', e);
+        }
+      }
     }
 
     set((state) => ({
@@ -229,6 +252,8 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
                 status === 'active' ? now.toISOString() : r.actualStartTime,
               actualEndTime:
                 status === 'completed' ? now.toISOString() : r.actualEndTime,
+              sharingLocation: status === 'completed' ? false : r.sharingLocation,
+              progressPercent: status === 'completed' ? 100 : r.progressPercent,
               updatedAt: now.toISOString(),
             }
           : r
@@ -277,40 +302,9 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     const route = get().routes.find((r) => r.id === routeId);
     if (!route) throw new Error('Ruta no encontrada');
     if (route.status !== 'active') throw new Error('Solo se pueden completar rutas activas.');
-
+    // `updateRouteStatus('completed')` ya cierra sharingLocation, sube progressPercent
+    // a 100 y propaga status=completed al documento asociado.
     await get().updateRouteStatus(routeId, 'completed');
-
-    // Además cerramos sharingLocation y progressPercent a 100, y propagamos al documento.
-    try {
-      await updateDoc(doc(db, 'routes', routeId), {
-        sharingLocation: false,
-        progressPercent: 100,
-      });
-    } catch (e) {
-      console.warn('[routeStore] completeRoute: no pudo actualizar flags de ruta:', e);
-    }
-
-    if (route.documentId) {
-      try {
-        await updateDoc(doc(db, 'transportDocuments', route.documentId), {
-          status: 'completed',
-          completedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (e) {
-        console.warn('[routeStore] completeRoute: no pudo actualizar documento:', e);
-      }
-    }
-
-    set((state) => ({
-      routes: state.routes.map((r) =>
-        r.id === routeId ? { ...r, sharingLocation: false, progressPercent: 100 } : r,
-      ),
-      selectedRoute:
-        state.selectedRoute?.id === routeId
-          ? { ...state.selectedRoute, sharingLocation: false, progressPercent: 100 }
-          : state.selectedRoute,
-    }));
   },
 
   cancelRoute: async (routeId: string, reason?: string) => {

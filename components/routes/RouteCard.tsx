@@ -5,6 +5,7 @@ import { Route } from '../../types/route';
 import { Colors, RouteStatusColors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import StatusBadge from '../ui/StatusBadge';
+import { formatDistanceKm, formatDurationMin } from '../../utils/format';
 
 interface RouteCardProps {
   route: Route;
@@ -30,8 +31,6 @@ function SignageIndicator({ status, score }: { status: Route['signageStatus']; s
 
 export default function RouteCard({ route, onPress }: RouteCardProps) {
   const isActive = route.status === 'active';
-  const durationH = Math.floor(route.estimatedDurationMin / 60);
-  const durationM = route.estimatedDurationMin % 60;
 
   return (
     <TouchableOpacity
@@ -74,8 +73,8 @@ export default function RouteCard({ route, onPress }: RouteCardProps) {
         <View style={styles.metaCol}>
           <StatusBadge status={route.status} type="route" />
           <View style={styles.distanceBlock}>
-            <Text style={styles.distanceValue}>{route.distanceKm} km</Text>
-            <Text style={styles.durationText}>{durationH}h {durationM}m</Text>
+            <Text style={styles.distanceValue}>{formatDistanceKm(route.distanceKm)}</Text>
+            <Text style={styles.durationText}>{formatDurationMin(route.estimatedDurationMin)}</Text>
           </View>
         </View>
       </View>

@@ -17,6 +17,7 @@ import { useRouteStore } from '../../store/routeStore';
 import { useAuthStore } from '../../store/authStore';
 import { useLocationStore } from '../../store/locationStore';
 import { useNotificationStore } from '../../store/notificationStore';
+import { formatDistanceKm, formatDurationMin } from '../../utils/format';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
 import AppButton from '../../components/ui/AppButton';
@@ -249,8 +250,6 @@ export default function RouteDetailScreen() {
     }
   };
 
-  const durationH = Math.floor(route.estimatedDurationMin / 60);
-  const durationM = route.estimatedDurationMin % 60;
   const isActive = route.status === 'active';
   const isCalculating = calculatingRouteId === route.id;
   const hasRouteData = !!route.cercaliaData;
@@ -312,11 +311,11 @@ export default function RouteDetailScreen() {
           <View style={styles.routeMetaRow}>
             <View style={styles.routeMetaPill}>
               <Ruler color={Colors.orange.dark} size={14} />
-              <Text style={styles.routeMetaValue}>{route.distanceKm} km</Text>
+              <Text style={styles.routeMetaValue}>{formatDistanceKm(route.distanceKm)}</Text>
             </View>
             <View style={styles.routeMetaPill}>
               <Clock color={Colors.orange.dark} size={14} />
-              <Text style={styles.routeMetaValue}>{durationH}h {durationM}m</Text>
+              <Text style={styles.routeMetaValue}>{formatDurationMin(route.estimatedDurationMin)}</Text>
             </View>
             <TouchableOpacity style={styles.recalcBtn} onPress={handleCalculateRoute} activeOpacity={0.8}>
               <RouteIcon color={Colors.text.secondary} size={13} />
@@ -344,11 +343,11 @@ export default function RouteDetailScreen() {
               <View style={styles.routeStats}>
                 <View style={styles.statPill}>
                   <Ruler color={Colors.text.secondary} size={12} />
-                  <Text style={styles.statText}>{route.distanceKm} km</Text>
+                  <Text style={styles.statText}>{formatDistanceKm(route.distanceKm)}</Text>
                 </View>
                 <View style={styles.statPill}>
                   <Clock color={Colors.text.secondary} size={12} />
-                  <Text style={styles.statText}>{durationH}h {durationM}m</Text>
+                  <Text style={styles.statText}>{formatDurationMin(route.estimatedDurationMin)}</Text>
                 </View>
               </View>
             </View>
@@ -385,7 +384,7 @@ export default function RouteDetailScreen() {
               />
             </View>
             <Text style={styles.progressSub}>
-              {Math.round((route.distanceKm * route.progressPercent) / 100)} km de {route.distanceKm} km recorridos
+              {formatDistanceKm((route.distanceKm * route.progressPercent) / 100)} de {formatDistanceKm(route.distanceKm)} recorridos
             </Text>
           </AppCard>
         )}

@@ -19,6 +19,7 @@ import { Colors } from '../../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../../constants/theme';
 import AppButton from '../../../components/ui/AppButton';
 import type { GeoPoint, RouteStep } from '../../../types/route';
+import { formatDistanceKm, formatDurationMin, formatDistanceM } from '../../../utils/format';
 
 // Distancia en metros entre dos coordenadas (fórmula Haversine)
 function haversineM(a: GeoPoint, b: GeoPoint): number {
@@ -172,7 +173,11 @@ export default function NavigateScreen() {
     if (route.status === 'active') {
       setStarted(true);
       if (!isTracking || trackingRouteId !== route.id) {
-        startTracking(route.id, driver.id);
+        // Auto-resume tracking: si falla (permisos denegados, GPS off), loggeamos y
+        // el effect de `permissionDenied` + `locationError` mostrará el Alert al usuario.
+        startTracking(route.id, driver.id).catch((e) => {
+          console.error('[navigate] auto-resume startTracking falló:', e?.message ?? e);
+        });
       }
     }
   }, [route?.id, route?.status, driver?.id]);
@@ -398,13 +403,13 @@ export default function NavigateScreen() {
           <View style={styles.etaRow}>
             <View style={styles.etaStat}>
               <Text style={styles.etaValue}>
-                {Math.floor(route.estimatedDurationMin / 60)}h {route.estimatedDurationMin % 60}m
+                {formatDurationMin(route.estimatedDurationMin)}
               </Text>
               <Text style={styles.etaLabel}>Restante</Text>
             </View>
             <View style={styles.etaDivider} />
             <View style={styles.etaStat}>
-              <Text style={styles.etaValue}>{route.distanceKm} km</Text>
+              <Text style={styles.etaValue}>{formatDistanceKm(route.distanceKm)}</Text>
               <Text style={styles.etaLabel}>Distancia</Text>
             </View>
             <View style={styles.etaDivider} />

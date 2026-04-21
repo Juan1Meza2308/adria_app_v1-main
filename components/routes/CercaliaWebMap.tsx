@@ -96,19 +96,30 @@ function buildHtml(params: {
         }
       };
 
+      // El SDK expone tanto cercaliagl como cercalia (alias). Usamos el que esté.
+      function gl() { return (typeof cercaliagl !== 'undefined') ? cercaliagl : (typeof cercalia !== 'undefined' ? cercalia : null); }
+
       function boot() {
-        if (typeof cercaliagl === 'undefined') {
-          setTimeout(boot, 80);
+        var G = gl();
+        if (!G) { setTimeout(boot, 80); return; }
+
+        var map;
+        try {
+          map = new G.Map({
+            target: 'map',
+            center: new G.LonLat(${params.initialCenter.lng}, ${params.initialCenter.lat}),
+            zoom: ${params.initialZoom}
+          });
+        } catch (e) {
+          post('error', { stage: 'init', msg: String(e && e.message || e) });
           return;
         }
 
-        var map = new cercaliagl.Map({
-          target: 'map',
-          center: new cercaliagl.LonLat(${params.initialCenter.lng}, ${params.initialCenter.lat}),
-          zoom: ${params.initialZoom}
-        });
-
         var state = {
+          mapReady: false,
+          pendingRoute: null,
+          pendingWaypoints: null,
+          pendingBounds: null,
           routeFeature: null,
           originMarker: null,
           destMarker: null,
@@ -123,14 +134,54 @@ function buildHtml(params: {
         }
 
         function setMarker(current, coords, cls) {
-          if (current) { map.removeMarker(current); }
-          if (!coords) return null;
-          var marker = new cercaliagl.Marker({
-            position: new cercaliagl.LonLat(coords.lng, coords.lat),
-            element: createEl(cls),
-          });
-          map.addMarker(marker);
-          return marker;
+          try {
+            if (current) { map.removeMarker(current); }
+            if (!coords) return null;
+            var G = gl();
+            var marker = new G.Marker({
+              position: new G.LonLat(coords.lng, coords.lat),
+              element: createEl(cls),
+            });
+            map.addMarker(marker);
+            return marker;
+          } catch (e) {
+            post('error', { stage: 'setMarker', msg: String(e && e.message || e) });
+            return null;
+          }
+        }
+
+        function drawRouteNow(geometryPoints) {
+          try {
+            if (state.routeFeature) { try { map.removeFeature(state.routeFeature); } catch (_) {} state.routeFeature = null; }
+            if (!geometryPoints || geometryPoints.length < 2) return;
+            var G = gl();
+            var wkt = 'LINESTRING(' + geometryPoints.map(function (p) { return p.lng + ' ' + p.lat; }).join(',') + ')';
+            // Web usa new cercalia.Feature(...): cercalia es alias global de cercaliagl.
+            var ctor = (typeof cercalia !== 'undefined' && cercalia.Feature) ? cercalia.Feature : G.Feature;
+            state.routeFeature = new ctor({
+              id: 'calculated-route',
+              wkt: wkt,
+              strokeColor: '${colorLine}',
+              strokeWidth: 5,
+              strokeOpacity: 0.9,
+            });
+            map.addFeature(state.routeFeature);
+            post('route-drawn', { points: geometryPoints.length });
+          } catch (e) {
+            post('error', { stage: 'drawRoute', msg: String(e && e.message || e) });
+          }
+        }
+
+        function fitBoundsNow(b) {
+          try {
+            var G = gl();
+            map.fitBounds([
+              new G.LonLat(b.minLng, b.minLat),
+              new G.LonLat(b.maxLng, b.maxLat),
+            ], { padding: 40 });
+          } catch (e) {
+            post('error', { stage: 'fitBounds', msg: String(e && e.message || e) });
+          }
         }
 
         window.adriaMap = {
@@ -139,54 +190,60 @@ function buildHtml(params: {
             state.destMarker = setMarker(state.destMarker, destination, 'destination');
           },
           setWaypoints: function (waypoints) {
-            state.waypointMarkers.forEach(function (m) { map.removeMarker(m); });
-            state.waypointMarkers = (waypoints || []).map(function (wp) {
-              var m = new cercaliagl.Marker({
-                position: new cercaliagl.LonLat(wp.lng, wp.lat),
-                element: createEl('waypoint'),
+            try {
+              state.waypointMarkers.forEach(function (m) { map.removeMarker(m); });
+              state.waypointMarkers = [];
+              var G = gl();
+              (waypoints || []).forEach(function (wp) {
+                var m = new G.Marker({
+                  position: new G.LonLat(wp.lng, wp.lat),
+                  element: createEl('waypoint'),
+                });
+                map.addMarker(m);
+                state.waypointMarkers.push(m);
               });
-              map.addMarker(m);
-              return m;
-            });
+            } catch (e) { post('error', { stage: 'setWaypoints', msg: String(e && e.message || e) }); }
           },
           setRoute: function (geometryPoints) {
-            if (state.routeFeature) { map.removeFeature(state.routeFeature); state.routeFeature = null; }
-            if (!geometryPoints || geometryPoints.length < 2) return;
-            var wkt = 'LINESTRING(' + geometryPoints.map(function (p) { return p.lng + ' ' + p.lat; }).join(',') + ')';
-            state.routeFeature = new cercaliagl.Feature({
-              id: 'route',
-              wkt: wkt,
-              strokeColor: '${colorLine}',
-              strokeWidth: 5,
-              strokeOpacity: 0.9,
-            });
-            map.addFeature(state.routeFeature);
+            if (!state.mapReady) { state.pendingRoute = geometryPoints; return; }
+            drawRouteNow(geometryPoints);
           },
           setDriver: function (pos) {
             state.driverMarker = setMarker(state.driverMarker, pos, 'driver');
           },
           fitBounds: function (b) {
             if (!b) return;
-            try {
-              map.fitBounds([
-                new cercaliagl.LonLat(b.minLng, b.minLat),
-                new cercaliagl.LonLat(b.maxLng, b.maxLat),
-              ], { padding: 40 });
-            } catch (e) { /* ignore */ }
+            if (!state.mapReady) { state.pendingBounds = b; return; }
+            fitBoundsNow(b);
           },
           center: function (pos, zoom) {
-            try { map.setCenter(new cercaliagl.LonLat(pos.lng, pos.lat)); } catch (e) {}
+            try { var G = gl(); map.setCenter(new G.LonLat(pos.lng, pos.lat)); } catch (e) {}
             if (zoom) { try { map.setZoom(zoom); } catch (e) {} }
           },
         };
 
-        // Setup inicial
-        window.adriaMap.setOriginDestination(
-          { lat: ${params.origin.lat}, lng: ${params.origin.lng} },
-          { lat: ${params.destination.lat}, lng: ${params.destination.lng} }
-        );
+        function onReady() {
+          state.mapReady = true;
+          window.adriaMap.setOriginDestination(
+            { lat: ${params.origin.lat}, lng: ${params.origin.lng} },
+            { lat: ${params.destination.lat}, lng: ${params.destination.lng} }
+          );
+          if (state.pendingRoute) { drawRouteNow(state.pendingRoute); state.pendingRoute = null; }
+          if (state.pendingBounds) { fitBoundsNow(state.pendingBounds); state.pendingBounds = null; }
+          post('ready', {});
+        }
 
-        post('ready', {});
+        // Cercalia GL dispara 'load'; si no lo expone, caemos en timer.
+        var triggered = false;
+        function fire() { if (triggered) return; triggered = true; onReady(); }
+
+        try {
+          if (typeof map.on === 'function') {
+            map.on('load', fire);
+          }
+        } catch (e) { /* no-op */ }
+        // Safety net: algunos builds del SDK no emiten 'load'.
+        setTimeout(fire, 1500);
       }
 
       boot();
