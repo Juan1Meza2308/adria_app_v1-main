@@ -21,6 +21,7 @@ interface RouteStore {
   getActiveRoute: () => Route | undefined;
   calculateCercaliaRoute: (routeId: string) => Promise<void>;
   updateRoutePosition: (routeId: string, lat: number, lng: number) => void;
+  updateRouteStatus: (routeId: string, status: RouteStatus) => Promise<void>;
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
   shareRoute: (routeId: string) => Promise<string>;
   dispatchDocument: (documentId: string) => Promise<DispatchResult>;
@@ -202,6 +203,43 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     }));
   },
 
+  updateRouteStatus: async (routeId: string, status: RouteStatus) => {
+    const now = new Date();
+    const updates: Record<string, any> = {
+      status,
+      updatedAt: now,
+    };
+    if (status === 'active') updates.actualStartTime = now;
+    if (status === 'completed') updates.actualEndTime = now;
+
+    try {
+      await updateDoc(doc(db, 'routes', routeId), updates);
+    } catch (error) {
+      console.error('[routeStore] updateRouteStatus error:', error);
+      throw error;
+    }
+
+    set((state) => ({
+      routes: state.routes.map((r) =>
+        r.id === routeId
+          ? {
+              ...r,
+              status,
+              actualStartTime:
+                status === 'active' ? now.toISOString() : r.actualStartTime,
+              actualEndTime:
+                status === 'completed' ? now.toISOString() : r.actualEndTime,
+              updatedAt: now.toISOString(),
+            }
+          : r
+      ),
+      selectedRoute:
+        state.selectedRoute?.id === routeId
+          ? { ...state.selectedRoute, status }
+          : state.selectedRoute,
+    }));
+  },
+
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => {
     set((state) => ({
       routes: state.routes.map((r) =>
@@ -226,29 +264,13 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     return result;
   },
 
+  // startRoute / completeRoute delegan en `updateRouteStatus` (source of truth)
+  // y además sincronizan el estado del documento asociado cuando aplica.
   startRoute: async (routeId: string) => {
     const route = get().routes.find((r) => r.id === routeId);
     if (!route) throw new Error('Ruta no encontrada');
     if (route.status !== 'planned') throw new Error('La ruta no está en estado planificada.');
-
-    const ref = doc(db, 'routes', routeId);
-    await updateDoc(ref, {
-      status: 'active',
-      actualStartTime: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    set((state) => ({
-      routes: state.routes.map((r) =>
-        r.id === routeId
-          ? { ...r, status: 'active', actualStartTime: new Date().toISOString() }
-          : r,
-      ),
-      selectedRoute:
-        state.selectedRoute?.id === routeId
-          ? { ...state.selectedRoute, status: 'active', actualStartTime: new Date().toISOString() }
-          : state.selectedRoute,
-    }));
+    await get().updateRouteStatus(routeId, 'active');
   },
 
   completeRoute: async (routeId: string) => {
@@ -256,16 +278,18 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     if (!route) throw new Error('Ruta no encontrada');
     if (route.status !== 'active') throw new Error('Solo se pueden completar rutas activas.');
 
-    const ref = doc(db, 'routes', routeId);
-    await updateDoc(ref, {
-      status: 'completed',
-      actualEndTime: serverTimestamp(),
-      sharingLocation: false,
-      progressPercent: 100,
-      updatedAt: serverTimestamp(),
-    });
+    await get().updateRouteStatus(routeId, 'completed');
 
-    // Si la ruta tiene documento asociado, marcarlo como completed
+    // Además cerramos sharingLocation y progressPercent a 100, y propagamos al documento.
+    try {
+      await updateDoc(doc(db, 'routes', routeId), {
+        sharingLocation: false,
+        progressPercent: 100,
+      });
+    } catch (e) {
+      console.warn('[routeStore] completeRoute: no pudo actualizar flags de ruta:', e);
+    }
+
     if (route.documentId) {
       try {
         await updateDoc(doc(db, 'transportDocuments', route.documentId), {
@@ -280,13 +304,11 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
 
     set((state) => ({
       routes: state.routes.map((r) =>
-        r.id === routeId
-          ? { ...r, status: 'completed', actualEndTime: new Date().toISOString(), sharingLocation: false, progressPercent: 100 }
-          : r,
+        r.id === routeId ? { ...r, sharingLocation: false, progressPercent: 100 } : r,
       ),
       selectedRoute:
         state.selectedRoute?.id === routeId
-          ? { ...state.selectedRoute, status: 'completed', actualEndTime: new Date().toISOString(), sharingLocation: false, progressPercent: 100 }
+          ? { ...state.selectedRoute, sharingLocation: false, progressPercent: 100 }
           : state.selectedRoute,
     }));
   },
