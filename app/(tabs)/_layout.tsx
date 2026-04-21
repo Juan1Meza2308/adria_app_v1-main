@@ -20,6 +20,11 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/login" />;
   }
 
+  // Si no es conductor, la app móvil no es para él.
+  if (!(profile?.roles ?? []).includes('driver' as any)) {
+    return <Redirect href="/(auth)/not-driver" />;
+  }
+
   // Bloqueo: si la cuenta está pendiente de aprobación o rechazada, no
   // dejamos que entre a tabs. El guard de (auth) la redirigirá a /pending.
   if (profile?.accountStatus === 'pending' || profile?.accountStatus === 'rejected') {

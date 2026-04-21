@@ -7,9 +7,17 @@ export default function AuthLayout() {
 
   if (isAuthenticated) {
     const status = profile?.accountStatus;
-    // Cuenta pendiente de aprobación → mantenerla en la pantalla de pending.
-    // (Si ya está en /pending no re-redirigir para no hacer loop.)
-    if (status === 'pending') {
+    const isDriver = (profile?.roles ?? []).includes('driver' as any);
+
+    // Esta app es sólo para conductores. Admins y empresas ven mensaje
+    // explicando que deben usar el panel web.
+    if (!isDriver) {
+      if (pathname !== '/not-driver' && pathname !== '/(auth)/not-driver') {
+        return <Redirect href="/(auth)/not-driver" />;
+      }
+    } else if (status === 'pending') {
+      // Cuenta pendiente de aprobación → mantenerla en la pantalla de pending.
+      // (Si ya está en /pending no re-redirigir para no hacer loop.)
       if (pathname !== '/pending' && pathname !== '/(auth)/pending') {
         return <Redirect href="/(auth)/pending" />;
       }
@@ -28,6 +36,7 @@ export default function AuthLayout() {
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="pending" />
+      <Stack.Screen name="not-driver" />
       <Stack.Screen name="forgot-password" />
       <Stack.Screen name="onboarding" />
     </Stack>

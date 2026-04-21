@@ -41,14 +41,31 @@ async function fetchUserDocWithRetry(uid: string, attempts = 4): Promise<Record<
 
 async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: Driver | null }> {
   const data = await fetchUserDocWithRetry(uid);
+
+  // Normaliza roles: canónico es `roles: string[]`, legacy es `role: string`.
+  // Soportamos ambos para no bloquear a cuentas viejas.
+  const rolesArr: string[] = Array.isArray(data.roles)
+    ? data.roles
+    : data.role
+      ? [data.role]
+      : [];
+  const roles = rolesArr as any;
+
+  // Los usuarios legacy (creados antes de que existiera `accountStatus`) no
+  // tienen ese campo. Si están sin marcar, asumimos `active` para no dejarlos
+  // atrapados en pending. El signup nuevo escribe 'pending' explícitamente,
+  // así que sólo defaulteamos a active cuando el campo falta por completo.
+  const accountStatus: Profile['accountStatus'] = data.accountStatus ?? 'active';
+
   const profile: Profile = {
     id: uid,
     userId: uid,
     fullName: data.fullName ?? '',
     phone: data.phone ?? undefined,
     avatarUrl: data.avatarUrl ?? undefined,
-    accountStatus: data.accountStatus ?? 'pending',
+    accountStatus,
     companyId: data.companyId ?? undefined,
+    roles,
   };
 
   const driverSnap = await db
@@ -94,10 +111,20 @@ export const useAuthStore = create<AuthStore>((set) => ({
       if (firebaseUser) {
         try {
           const { profile, driver } = await fetchUserData(firebaseUser.uid);
+          // El "rol primario" lo derivamos de `profile.roles`. Si el user es
+          // admin o company, luego el layout guard mostrará mensaje de que
+          // esta app es sólo para conductores.
+          const primaryRole: User['role'] = profile.roles.includes('driver' as any)
+            ? 'driver'
+            : profile.roles.includes('admin' as any)
+              ? 'admin'
+              : profile.roles.includes('company' as any)
+                ? 'company'
+                : 'driver';
           const user: User = {
             id: firebaseUser.uid,
             email: firebaseUser.email ?? '',
-            role: 'driver',
+            role: primaryRole,
             createdAt: firebaseUser.metadata.creationTime ?? new Date().toISOString(),
           };
           set({ user, profile, driver, isAuthenticated: true, isLoading: false });

@@ -9,6 +9,7 @@ export const mockProfile: Profile = {
   phone: '+34 612 345 678',
   accountStatus: 'active',
   companyId: 'company-001',
+  roles: ['driver'],
 };
 
 export const mockDriver: Driver = {

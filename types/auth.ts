@@ -17,6 +17,8 @@ export interface Profile {
   avatarUrl?: string;
   accountStatus: AccountStatus;
   companyId?: string;
+  /** Roles del usuario en la plataforma. Puede contener 'driver', 'admin', 'company'. */
+  roles: UserRole[];
 }
 
 export interface Driver {
