@@ -178,6 +178,65 @@ export const googlePlacesService = {
   },
 
   /**
+   * Forward geocoding usando Places (Autocomplete + Details) en lugar del Geocoding API.
+   *
+   * Por qué: la API key del proyecto solo tiene Places habilitado, no Geocoding. En vez
+   * de requerir activar otra API, reusamos el mismo flujo que la selección manual:
+   *  1. Autocomplete con el texto libre → top prediction
+   *  2. Details del placeId → lat/lng + formatted_address
+   *
+   * Estrategia de fallback: si la primera query no devuelve nada (dirección muy completa),
+   * intenta con una versión acortada (solo calle + ciudad).
+   */
+  async geocodeAddress(address: string): Promise<Place | null> {
+    if (!address || address.trim().length < 3) return null;
+    if (!API_KEY) return null;
+
+    // Heurística para extraer la "última parte que parece ciudad" (típicamente la
+    // penúltima sección separada por coma, después de la calle y antes del país).
+    const parts = address
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    // Quitar tokens que parecen códigos postales o números puros para inferir ciudad.
+    const looksLikeCity = (s: string) =>
+      s.length >= 3 && !/^\d+$/.test(s) && !/^\d{4,5}/.test(s);
+    const cityCandidates = parts.filter(looksLikeCity);
+    const cityGuess = cityCandidates[cityCandidates.length - 1] ?? '';
+
+    const tryQueries = [
+      address.trim(),
+      // Acortar: primeras 2 partes separadas por coma (calle, ciudad).
+      parts.slice(0, 2).join(', '),
+      // Última parte (ciudad) — siempre suele resolver al centro de la ciudad.
+      cityGuess,
+    ].filter((q, i, arr) => q && arr.indexOf(q) === i);
+
+    for (const q of tryQueries) {
+      const predictions = await this.searchPlaces(q);
+      if (predictions.length === 0) continue;
+
+      const details = await this.getPlaceDetails(predictions[0].placeId);
+      if (!details) continue;
+
+      return {
+        id: predictions[0].placeId,
+        name: details.name || predictions[0].mainText,
+        address: details.formattedAddress || q,
+        city: extractCity(details.formattedAddress),
+        postalCode: extractPostalCode(details.formattedAddress),
+        country: 'España',
+        type: 'other',
+        latitude: details.lat,
+        longitude: details.lng,
+      };
+    }
+
+    return null;
+  },
+
+  /**
    * Combinado: busca y para cada predicción obtiene sus detalles (lat/lng).
    * Limita a top 5 para no quemar cuota de Details.
    */

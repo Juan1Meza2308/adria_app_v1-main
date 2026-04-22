@@ -46,7 +46,7 @@ interface DocItem {
 
 export default function ProfileDocumentsScreen() {
   const router = useRouter();
-  const { driver } = useAuthStore();
+  const { driver, user } = useAuthStore();
   const [uploaded, setUploaded] = useState<DriverDocument[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -71,7 +71,7 @@ export default function ProfileDocumentsScreen() {
 
   const handleUpload = async (type: DriverDocumentType) => {
     setPickerOpen(false);
-    if (!driver?.id) {
+    if (!driver?.id || !user?.id) {
       Alert.alert('Error', 'Tu perfil de conductor no está disponible.');
       return;
     }
@@ -85,6 +85,7 @@ export default function ProfileDocumentsScreen() {
       setUploading(true);
       await uploadDriverDocument({
         driverId: driver.id,
+        authUid: user.id,
         type,
         name: DOCUMENT_TYPE_LABELS[type],
         localUri: file.uri,

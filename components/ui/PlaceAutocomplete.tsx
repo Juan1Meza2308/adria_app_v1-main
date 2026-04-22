@@ -10,7 +10,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MapPin, Search, X, Globe, Loader2 } from 'lucide-react-native';
+import { MapPin, Search, X, Globe, Loader2, Crosshair } from 'lucide-react-native';
+import * as Location from 'expo-location';
 import googlePlacesService, { Place, PlacePrediction } from '../../services/googlePlacesService';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
@@ -47,6 +48,7 @@ export default function PlaceAutocomplete({
   const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
   const [searching, setSearching] = useState(false);
   const [resolvingPlaceId, setResolvingPlaceId] = useState<string | null>(null);
+  const [usingGPS, setUsingGPS] = useState(false);
 
   const isAvailable = useMemo(() => googlePlacesService.isAvailable(), []);
 
@@ -124,6 +126,70 @@ export default function PlaceAutocomplete({
     setPredictions([]);
   };
 
+  /**
+   * Fallback "estoy aquí": pide permiso de ubicación, captura GPS y hace reverse-geocode
+   * para obtener una dirección legible. Útil cuando el OCR de la IA falló o cuando la
+   * dirección extraída no existe en Google Places.
+   */
+  const handleUseCurrentLocation = async () => {
+    setUsingGPS(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        // No bloqueamos: el usuario puede seguir tipeando manualmente.
+        setUsingGPS(false);
+        return;
+      }
+
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      // Reverse-geocode local (sin coste Places). Suele devolver street/city/region.
+      let label = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+      let city = '';
+      let postalCode = '';
+      try {
+        const rev = await Location.reverseGeocodeAsync({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        });
+        if (rev.length > 0) {
+          const r = rev[0];
+          const parts = [
+            r.street && r.streetNumber ? `${r.street}, ${r.streetNumber}` : r.street,
+            r.city ?? r.subregion,
+          ].filter(Boolean);
+          if (parts.length > 0) label = parts.join(', ');
+          city = r.city ?? r.subregion ?? '';
+          postalCode = r.postalCode ?? '';
+        }
+      } catch (e) {
+        // reverseGeocode puede fallar en algunos dispositivos; mantenemos coords como label.
+        console.warn('[PlaceAutocomplete] reverseGeocode falló:', e);
+      }
+
+      onSelect({
+        id: `gps-${Date.now()}`,
+        name: '',
+        address: label,
+        city,
+        postalCode,
+        country: 'España',
+        type: 'other',
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+        description: 'Mi ubicación actual',
+      });
+      onInputChange(label);
+      setModalOpen(false);
+    } catch (err) {
+      console.error('[PlaceAutocomplete] GPS error:', err);
+    } finally {
+      setUsingGPS(false);
+    }
+  };
+
   return (
     <>
       <View style={styles.container}>
@@ -190,6 +256,22 @@ export default function PlaceAutocomplete({
             {searching && <ActivityIndicator size="small" color={Colors.orange.dark} />}
           </View>
 
+          <TouchableOpacity
+            style={styles.gpsBtn}
+            onPress={handleUseCurrentLocation}
+            disabled={usingGPS}
+            activeOpacity={0.7}
+          >
+            {usingGPS ? (
+              <ActivityIndicator size="small" color={Colors.orange.dark} />
+            ) : (
+              <Crosshair color={Colors.orange.dark} size={16} />
+            )}
+            <Text style={styles.gpsBtnText}>
+              {usingGPS ? 'Obteniendo GPS…' : 'Usar mi ubicación actual'}
+            </Text>
+          </TouchableOpacity>
+
           {predictions.length > 0 && (
             <View style={styles.resultsHeader}>
               <Text style={styles.resultsCount}>
@@ -218,7 +300,17 @@ export default function PlaceAutocomplete({
                 ) : !searching ? (
                   <>
                     <Text style={styles.emptyTitle}>Sin resultados</Text>
-                    <Text style={styles.emptyHint}>Prueba con otra búsqueda</Text>
+                    <Text style={styles.emptyHint}>
+                      La IA pudo haber leído mal la dirección. Prueba con la calle o solo el nombre de la ciudad.
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.clearBtn}
+                      onPress={() => setQuery('')}
+                      activeOpacity={0.8}
+                    >
+                      <X color={Colors.orange.dark} size={14} />
+                      <Text style={styles.clearBtnText}>Borrar y empezar de cero</Text>
+                    </TouchableOpacity>
                   </>
                 ) : null}
               </View>
@@ -313,6 +405,32 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   searchInput: { flex: 1, fontSize: FontSize.base, color: Colors.text.primary, paddingVertical: 4 },
+  gpsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    marginHorizontal: Spacing.base,
+    marginBottom: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.base,
+    backgroundColor: Colors.background.peach,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.orange.light,
+  },
+  gpsBtnText: { color: Colors.orange.dark, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
+  clearBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: Spacing.md,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.background.peach,
+    borderRadius: Radius.full,
+  },
+  clearBtnText: { color: Colors.orange.dark, fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   resultsHeader: {
     flexDirection: 'row',
     alignItems: 'center',

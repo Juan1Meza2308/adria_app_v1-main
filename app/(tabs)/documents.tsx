@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Search, Plus, FileText, ListFilter as Filter, ScanLine } from 'lucide-react-native';
+import { Search, FileText, ScanLine } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
 import { useAuthStore } from '../../store/authStore';
 import DocumentCard from '../../components/documents/DocumentCard';
@@ -65,17 +65,10 @@ export default function DocumentsScreen() {
           </View>
           <View style={styles.headerActions}>
             <AppButton
-              label="Escanear IA"
+              label="Digitalizar"
               onPress={() => router.push('/document/digitize' as any)}
               size="sm"
-              variant="outline"
-              icon={<ScanLine color={Colors.orange.dark} size={14} />}
-            />
-            <AppButton
-              label="Nuevo"
-              onPress={() => router.push('/document/create')}
-              size="sm"
-              icon={<Plus color="#fff" size={14} />}
+              icon={<ScanLine color="#fff" size={14} />}
             />
           </View>
         </View>
@@ -134,7 +127,9 @@ export default function DocumentsScreen() {
           <EmptyState
             icon={<FileText color={Colors.orange.dark} size={32} />}
             title={searchQuery ? 'Sin resultados' : 'Sin documentos'}
-            message={searchQuery ? 'Intenta otra búsqueda.' : 'No tienes documentos asignados todavía.'}
+            message={searchQuery ? 'Intenta otra búsqueda.' : 'Digitaliza una carta de porte con IA para comenzar.'}
+            actionLabel={!searchQuery ? 'Digitalizar con IA' : undefined}
+            onAction={!searchQuery ? () => router.push('/document/digitize' as any) : undefined}
           />
         }
       />

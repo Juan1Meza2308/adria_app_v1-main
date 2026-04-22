@@ -6,10 +6,11 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight, QrCode } from 'lucide-react-native';
+import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
@@ -25,35 +26,22 @@ import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/t
 
 const QUICK_ACTIONS = [
   {
+    id: 'scan',
+    icon: <Camera color={Colors.status.info} size={22} strokeWidth={2} />,
+    label: 'Digitalizar',
+    bg: Colors.status.infoBg,
+  },
+  {
     id: 'route',
     icon: <Navigation color={Colors.orange.dark} size={22} strokeWidth={2} />,
     label: 'Iniciar ruta',
     bg: Colors.background.peach,
   },
   {
-    id: 'scan',
-    icon: <Camera color={Colors.status.info} size={22} strokeWidth={2} />,
-    label: 'Escanear IA',
-    bg: Colors.status.infoBg,
-  },
-  {
-    id: 'qr',
-    icon: <QrCode color={Colors.text.primary} size={22} strokeWidth={2} />,
-    label: 'Verificar QR',
-    bg: Colors.background.beige,
-  },
-  {
     id: 'signage',
     icon: <Shield color={Colors.status.success} size={22} strokeWidth={2} />,
     label: 'Validar señal.',
     bg: Colors.status.successBg,
-  },
-  {
-    id: 'alerts',
-    icon: <Bell color={Colors.status.warning} size={22} strokeWidth={2} />,
-    label: 'Alertas',
-    bg: Colors.status.warningBg,
-    badge: undefined as number | undefined,
   },
 ];
 
@@ -170,7 +158,18 @@ export default function DashboardScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Acciones rápidas</Text>
           <View style={styles.quickActions}>
-            {QUICK_ACTIONS.map((action) => (
+            {/* Si hay ruta activa o planificada, "Validar señal." pasa al primer lugar
+                porque es el siguiente paso obligatorio antes de iniciar la marcha. */}
+            {(() => {
+              const hasRouteForSignage = !!getActiveRoute() || routes.length > 0;
+              const ordered = hasRouteForSignage
+                ? [
+                    QUICK_ACTIONS.find((a) => a.id === 'signage')!,
+                    ...QUICK_ACTIONS.filter((a) => a.id !== 'signage'),
+                  ]
+                : QUICK_ACTIONS;
+              return ordered;
+            })().map((action) => (
               <TouchableOpacity
                 key={action.id}
                 style={styles.quickAction}
@@ -182,25 +181,18 @@ export default function DashboardScreen() {
                       router.push({ pathname: '/signage/camera', params: { routeId: active.id, position: 'rear' } });
                     } else if (routes.length > 0) {
                       router.push({ pathname: '/signage/camera', params: { routeId: routes[0].id, position: 'rear' } });
+                    } else {
+                      Alert.alert('Sin rutas', 'Necesitas una ruta activa para validar señalización.');
                     }
                   } else if (action.id === 'route') {
                     router.push('/(tabs)/routes');
                   } else if (action.id === 'scan') {
                     router.push('/document/digitize' as any);
-                  } else if (action.id === 'qr') {
-                    router.push('/scan' as any);
-                  } else if (action.id === 'alerts') {
-                    router.push('/profile/alerts' as any);
                   }
                 }}
               >
                 <View style={[styles.quickActionIcon, { backgroundColor: action.bg }]}>
                   {action.icon}
-                  {action.id === 'alerts' && unreadCount > 0 && (
-                    <View style={styles.actionBadge}>
-                      <Text style={styles.actionBadgeText}>{unreadCount}</Text>
-                    </View>
-                  )}
                 </View>
                 <Text style={styles.quickActionLabel}>{action.label}</Text>
               </TouchableOpacity>

@@ -10,6 +10,8 @@ import DocumentWizard, {
 import { useDocumentStore } from '../../../store/documentStore';
 import { TransportDocument, DangerousGood } from '../../../types/document';
 import { Colors } from '../../../constants/colors';
+import googlePlacesService from '../../../services/googlePlacesService';
+import { hasValidCoordinates } from '../../../utils/coordinateUtils';
 
 export default function EditDocumentScreen() {
   const router = useRouter();
@@ -39,7 +41,32 @@ export default function EditDocumentScreen() {
           return;
         }
         setDoc(found);
-        setInitialForm(documentToWizardForm(found));
+        const form = documentToWizardForm(found);
+
+        // Auto-geocode si el documento carece de coordenadas pero tiene direcciones
+        // (caso típico: documento creado con IA antes de que PlaceAutocomplete validara coords).
+        const needsOrigin = !hasValidCoordinates(form.originLat, form.originLng) && !!form.shipperAddress;
+        const needsDest = !hasValidCoordinates(form.destinationLat, form.destinationLng) && !!form.consigneeAddress;
+        if (googlePlacesService.isAvailable() && (needsOrigin || needsDest)) {
+          const [origin, dest] = await Promise.all([
+            needsOrigin
+              ? googlePlacesService.geocodeAddress(`${form.shipperAddress}, ${form.shipperCity}`)
+              : null,
+            needsDest
+              ? googlePlacesService.geocodeAddress(`${form.consigneeAddress}, ${form.consigneeCity}`)
+              : null,
+          ]);
+          if (origin) {
+            form.originLat = origin.latitude;
+            form.originLng = origin.longitude;
+          }
+          if (dest) {
+            form.destinationLat = dest.latitude;
+            form.destinationLng = dest.longitude;
+          }
+        }
+
+        setInitialForm(form);
         setInitialGoods(
           found.dangerousGoods.map((g) => ({
             unNumber: g.unNumber,

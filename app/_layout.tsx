@@ -3,7 +3,17 @@ import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Platform } from 'react-native';
+import { LogBox, Platform } from 'react-native';
+
+// Silenciar avisos conocidos de dev-mode que no afectan al comportamiento:
+// - "Unable to activate keep awake": el emulador Android no expone wake lock real.
+// - "InvocationTargetException" envolviendo la promesa anterior en LogBox.
+if (__DEV__) {
+  LogBox.ignoreLogs([
+    /Unable to activate keep awake/i,
+    /InvocationTargetException/i,
+  ]);
+}
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useAuthStore } from '../store/authStore';
 import { useNotificationStore } from '../store/notificationStore';

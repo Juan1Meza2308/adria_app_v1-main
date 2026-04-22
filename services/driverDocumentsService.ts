@@ -119,6 +119,12 @@ export async function listDriverDocuments(driverId: string): Promise<DriverDocum
  */
 export async function uploadDriverDocument(params: {
   driverId: string;
+  /**
+   * auth.uid del usuario actual. Se usa para el path en Storage de forma que las
+   * reglas puedan validar sin lookups a Firestore (que pueden colgar la subida).
+   * El campo `driverId` en Firestore sigue siendo la id canónica del driver.
+   */
+  authUid: string;
   type: DriverDocumentType;
   name: string;
   localUri: string;
@@ -130,7 +136,7 @@ export async function uploadDriverDocument(params: {
 }): Promise<DriverDocument> {
   const ts = Date.now();
   const safeName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const storagePath = `drivers/${params.driverId}/documents/${ts}_${safeName}`;
+  const storagePath = `drivers/${params.authUid}/documents/${ts}_${safeName}`;
   const ref = storage().ref(storagePath);
   await ref.putFile(params.localUri);
   const fileUrl = await ref.getDownloadURL();

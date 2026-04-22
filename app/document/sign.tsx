@@ -95,7 +95,9 @@ export default function DocumentSignScreen() {
   }, [id, getDocumentById]);
 
   const gates = useMemo(() => computeGates(document, driver?.adrCertExpiry), [document, driver?.adrCertExpiry]);
-  const canSign = gates.coords.ok && gates.adr.ok;
+  // Bypass temporal: el certificado ADR no bloquea la firma. Se sigue mostrando como
+  // aviso visual para que el conductor regularice cuando pueda, pero no impide firmar.
+  const canSign = gates.coords.ok;
 
   const panResponder = useMemo(
     () =>
@@ -129,7 +131,7 @@ export default function DocumentSignScreen() {
 
   const handleSave = async () => {
     if (!canSign) {
-      const reasons = [gates.coords.reason, gates.adr.reason].filter(Boolean).join('\n\n');
+      const reasons = [gates.coords.reason].filter(Boolean).join('\n\n');
       Alert.alert('No se puede firmar', reasons);
       return;
     }
@@ -183,15 +185,36 @@ export default function DocumentSignScreen() {
                 {gates.coords.reason && <Text style={styles.gateReason}>{gates.coords.reason}</Text>}
               </View>
             </View>
-            <View style={[styles.gateCard, gates.adr.ok ? styles.gateOk : styles.gateFail]}>
-              <ShieldCheck color={gates.adr.ok ? Colors.status.success : Colors.status.error} size={18} />
+            <View
+              style={[
+                styles.gateCard,
+                gates.adr.ok ? styles.gateOk : styles.gateWarn,
+              ]}
+            >
+              <ShieldCheck
+                color={gates.adr.ok ? Colors.status.success : Colors.status.warning}
+                size={18}
+              />
               <View style={styles.gateTextBox}>
                 <Text style={styles.gateTitle}>
                   {gates.adr.ok
                     ? `Certificado ADR vigente${gates.adrDaysUntilExpiry !== null && gates.adrDaysUntilExpiry <= 30 ? ` (expira en ${gates.adrDaysUntilExpiry} días)` : ''}`
-                    : 'Certificado ADR no válido'}
+                    : 'Certificado ADR — pendiente de regularizar'}
                 </Text>
-                {gates.adr.reason && <Text style={styles.gateReason}>{gates.adr.reason}</Text>}
+                {!gates.adr.ok && (
+                  <Text style={styles.gateReason}>
+                    Puedes firmar igual, pero registra tu certificado ADR cuando puedas.
+                  </Text>
+                )}
+                {!gates.adr.ok && (
+                  <TouchableOpacity
+                    style={styles.gateCta}
+                    onPress={() => router.push('/profile/documents' as any)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.gateCtaText}>Subir mi certificado ADR →</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>
@@ -304,9 +327,22 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.status.errorBg,
     borderColor: `${Colors.status.error}44`,
   },
+  gateWarn: {
+    backgroundColor: Colors.status.warningBg,
+    borderColor: `${Colors.status.warning}44`,
+  },
   gateTextBox: { flex: 1 },
   gateTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, color: Colors.text.primary },
   gateReason: { fontSize: FontSize.xs, color: Colors.text.secondary, marginTop: 2, lineHeight: 16 },
+  gateCta: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: Colors.orange.dark,
+  },
+  gateCtaText: { color: '#fff', fontSize: FontSize.xs, fontWeight: FontWeight.bold },
   instructionRow: {
     flexDirection: 'row',
     alignItems: 'center',

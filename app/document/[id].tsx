@@ -7,13 +7,13 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, MapPin, Package, Signature as FileSignature, QrCode, Truck, Calendar, Hash, TriangleAlert as AlertTriangle, User, Building2, Phone, Camera, Send, Share2, Mail, Download } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Signature as FileSignature, Truck, TriangleAlert as AlertTriangle, Building2, Send, Paperclip, Sparkles } from 'lucide-react-native';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
-import { sharePdf, sendDocumentByNativeMail } from '../../services/documentExportService';
 import { useAuthStore } from '../../store/authStore';
 import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
@@ -61,38 +61,9 @@ export default function DocumentDetailScreen() {
   const router = useRouter();
   const { documents } = useDocumentStore();
   const { dispatchDocument } = useRouteStore();
-  const { profile } = useAuthStore();
   const [dispatching, setDispatching] = useState(false);
-  const [exporting, setExporting] = useState(false);
 
   const doc = documents.find((d) => d.id === id);
-
-  const handleSharePdf = async () => {
-    if (!doc) return;
-    setExporting(true);
-    try {
-      await sharePdf(doc);
-    } catch (e: any) {
-      Alert.alert('Error al exportar', e?.message ?? 'No se pudo generar el PDF');
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleEmail = async () => {
-    if (!doc) return;
-    setExporting(true);
-    try {
-      await sendDocumentByNativeMail({
-        doc,
-        subject: `Documento ADR ${doc.documentNumber}`,
-      });
-    } catch (e: any) {
-      Alert.alert('Error', e?.message ?? 'No se pudo abrir el correo');
-    } finally {
-      setExporting(false);
-    }
-  };
 
   const handleDispatch = async () => {
     if (!doc) return;
@@ -199,6 +170,58 @@ export default function DocumentDetailScreen() {
           {doc.notes && <InfoRow label="Notas" value={doc.notes} />}
         </AppCard>
 
+        {(() => {
+          const photoUrls =
+            doc.documentPhotoUrls && doc.documentPhotoUrls.length > 0
+              ? doc.documentPhotoUrls
+              : doc.documentPhotoUrl
+                ? [doc.documentPhotoUrl]
+                : [];
+          if (photoUrls.length === 0) return null;
+          return (
+            <AppCard>
+              <SectionHeader
+                icon={<Paperclip color={Colors.status.info} size={16} />}
+                title={
+                  photoUrls.length > 1
+                    ? `Documento digitalizado · ${photoUrls.length} páginas`
+                    : 'Documento digitalizado'
+                }
+              />
+              {photoUrls.length === 1 ? (
+                <Image
+                  source={{ uri: photoUrls[0] }}
+                  style={styles.attachmentPhoto}
+                  resizeMode="cover"
+                />
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: Spacing.sm }}
+                >
+                  {photoUrls.map((url, i) => (
+                    <View key={i} style={styles.galleryItem}>
+                      <Image source={{ uri: url }} style={styles.galleryPhoto} resizeMode="cover" />
+                      <View style={styles.galleryPageBadge}>
+                        <Text style={styles.galleryPageText}>{i + 1}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+              {typeof doc.aiExtractionConfidence === 'number' && doc.aiExtractionConfidence > 0 && (
+                <View style={styles.aiBadge}>
+                  <Sparkles color={Colors.orange.dark} size={12} />
+                  <Text style={styles.aiBadgeText}>
+                    Extraído con IA · {Math.round(doc.aiExtractionConfidence * 100)}% confianza
+                  </Text>
+                </View>
+              )}
+            </AppCard>
+          );
+        })()}
+
         <View style={styles.section}>
           <SectionHeader
             icon={<AlertTriangle color={Colors.orange.dark} size={16} />}
@@ -269,59 +292,21 @@ export default function DocumentDetailScreen() {
           </View>
         )}
 
-        {/* Exportar PDF / Enviar email — disponible en cualquier estado */}
-        <View style={styles.ctaBlock}>
-          <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <AppButton
-                label="Compartir PDF"
-                onPress={handleSharePdf}
-                variant="outline"
-                fullWidth
-                size="md"
-                disabled={exporting}
-                icon={<Share2 color={Colors.orange.dark} size={16} />}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppButton
-                label="Enviar email"
-                onPress={handleEmail}
-                variant="outline"
-                fullWidth
-                size="md"
-                disabled={exporting}
-                icon={<Mail color={Colors.orange.dark} size={16} />}
-              />
-            </View>
-          </View>
-        </View>
-
         {(doc.status === 'draft' || doc.status === 'pending') && (
           <View style={styles.ctaBlock}>
-            <AppButton
-              label="Editar documento"
-              onPress={() => router.push({ pathname: '/document/edit/[id]', params: { id: doc.id } } as any)}
-              variant="outline"
-              fullWidth
-              size="lg"
-              style={{ marginBottom: Spacing.sm }}
-            />
-            <AppButton
-              label="Digitalizar documento"
-              onPress={() => router.push({ pathname: '/document/digitize', params: { documentId: doc.id } } as any)}
-              variant="outline"
-              fullWidth
-              size="lg"
-              icon={<Camera color={Colors.orange.dark} size={18} />}
-              style={{ marginBottom: Spacing.sm }}
-            />
             <AppButton
               label="Firmar documento"
               onPress={() => router.push({ pathname: '/document/sign', params: { id: doc.id } } as any)}
               fullWidth
               size="lg"
               icon={<FileSignature color="#fff" size={18} />}
+            />
+            <AppButton
+              label="Editar documento"
+              onPress={() => router.push({ pathname: '/document/edit/[id]', params: { id: doc.id } } as any)}
+              variant="outline"
+              fullWidth
+              size="lg"
             />
           </View>
         )}
@@ -494,5 +479,50 @@ const styles = StyleSheet.create({
   notFoundText: {
     color: Colors.text.secondary,
     fontSize: FontSize.base,
+  },
+  attachmentPhoto: {
+    width: '100%',
+    height: 220,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.background.cream,
+  },
+  galleryItem: {
+    width: 160,
+    height: 220,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: Colors.background.cream,
+  },
+  galleryPhoto: { width: '100%', height: '100%' },
+  galleryPageBadge: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  galleryPageText: {
+    color: '#fff',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+  },
+  aiBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.background.peach,
+  },
+  aiBadgeText: {
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: Colors.orange.dark,
   },
 });

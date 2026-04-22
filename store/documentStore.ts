@@ -1,9 +1,17 @@
 import { create } from 'zustand';
 import { TransportDocument, DocumentStatus, DangerousGood, TransportMode } from '../types/document';
-import { db } from '../lib/firebase';
+import { db, firebaseStorage } from '../lib/firebase';
 import { collection, query, where, orderBy, limit, getDocs, getDoc, doc, setDoc, updateDoc, serverTimestamp, writeBatch } from '@react-native-firebase/firestore';
 import { useAuthStore } from './authStore';
 import { businessEntityService } from '../services/businessEntityService';
+
+export interface CreateDocumentOptions {
+  /** Legacy: una sola imagen. */
+  imageBase64?: string;
+  /** Canónico: lista de páginas capturadas (hoja 1, hoja 2, …). */
+  imageBase64List?: string[];
+  aiExtractionConfidence?: number;
+}
 
 interface DocumentStore {
   documents: TransportDocument[];
@@ -14,7 +22,7 @@ interface DocumentStore {
   selectDocument: (doc: TransportDocument | null) => void;
   setFilter: (filter: DocumentStatus | 'all') => void;
   getFilteredDocuments: () => TransportDocument[];
-  createDocument: (data: Partial<TransportDocument>, goods: Omit<DangerousGood, 'id'>[]) => Promise<string>;
+  createDocument: (data: Partial<TransportDocument>, goods: Omit<DangerousGood, 'id'>[], options?: CreateDocumentOptions) => Promise<string>;
   updateDocument: (docId: string, data: Partial<TransportDocument>, goods?: Omit<DangerousGood, 'id'>[]) => Promise<void>;
   getDocumentById: (docId: string) => Promise<TransportDocument | null>;
   signDocument: (docId: string, signatureHash: string, extra?: { signatureImageUrl?: string; qrCodeData?: string }) => Promise<void>;
@@ -158,6 +166,21 @@ export function firestoreToDocument(
     qrCodeData: data.qrCodeData ?? undefined,
     signedAt: toIso(data.signedAt),
 
+    documentPhotoUrls: Array.isArray(data.documentPhotoUrls)
+      ? (data.documentPhotoUrls as string[])
+      : data.documentPhotoUrl
+        ? [data.documentPhotoUrl]
+        : undefined,
+    documentPhotoPaths: Array.isArray(data.documentPhotoPaths)
+      ? (data.documentPhotoPaths as string[])
+      : data.documentPhotoPath
+        ? [data.documentPhotoPath]
+        : undefined,
+    documentPhotoUrl: data.documentPhotoUrl ?? undefined,
+    documentPhotoPath: data.documentPhotoPath ?? undefined,
+    aiExtractionConfidence:
+      typeof data.aiExtractionConfidence === 'number' ? data.aiExtractionConfidence : undefined,
+
     createdBy: data.createdBy ?? undefined,
     createdAt: toIso(data.createdAt) ?? new Date().toISOString(),
     updatedAt: toIso(data.updatedAt) ?? new Date().toISOString(),
@@ -239,7 +262,7 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
     return documents.filter((d) => d.status === filter);
   },
 
-  createDocument: async (docData, goodsData) => {
+  createDocument: async (docData, goodsData, options) => {
     set({ isLoading: true });
     try {
       const { user, profile, driver } = useAuthStore.getState();
@@ -252,6 +275,40 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
 
       const transportMode: TransportMode = docData.transportMode ?? 'road';
       const documentNumber = `ADR-${Date.now()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+      // Subir páginas del documento ADR a Firebase Storage (multi-página).
+      // Layout en Storage: transportDocuments/{driverId}/{docId}/page-{NN}.jpg
+      // Se conservan los campos legacy `documentPhotoUrl/Path` apuntando a la primera
+      // página para no romper código antiguo que esperaba un único archivo.
+      const pagesToUpload: string[] = options?.imageBase64List?.length
+        ? options.imageBase64List
+        : options?.imageBase64
+          ? [options.imageBase64]
+          : [];
+
+      const documentPhotoUrls: string[] = [];
+      const documentPhotoPaths: string[] = [];
+
+      // IMPORTANTE: usamos `user.id` (= auth.uid) en el path para que las Storage rules
+      // puedan validarlo con `request.auth.uid == driverId` sin lookups a Firestore.
+      // Esos lookups desde rules pueden colgar la subida indefinidamente.
+      for (let i = 0; i < pagesToUpload.length; i++) {
+        const pad = String(i + 1).padStart(2, '0');
+        const path = `transportDocuments/${user.id}/${docRef.id}/page-${pad}.jpg`;
+        try {
+          const storageRef = firebaseStorage.ref(path);
+          await storageRef.putString(pagesToUpload[i], 'base64', { contentType: 'image/jpeg' });
+          const url = await storageRef.getDownloadURL();
+          documentPhotoUrls.push(url);
+          documentPhotoPaths.push(path);
+        } catch (err) {
+          console.warn(`[documentStore] No se pudo subir la página ${i + 1} a Storage:`, err);
+          // Seguimos con las demás páginas — perder una no debe tumbar el guardado.
+        }
+      }
+
+      const documentPhotoUrl = documentPhotoUrls[0] ?? null;
+      const documentPhotoPath = documentPhotoPaths[0] ?? null;
 
       const firestoreData: Record<string, any> = {
         documentNumber,
@@ -324,6 +381,13 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
         updatedAt: serverTimestamp(),
 
         dangerousGoodsCount: goodsData.length,
+
+        documentPhotoUrls,
+        documentPhotoPaths,
+        documentPhotoUrl: documentPhotoUrl ?? null,
+        documentPhotoPath: documentPhotoPath ?? null,
+        aiExtractionConfidence:
+          typeof options?.aiExtractionConfidence === 'number' ? options.aiExtractionConfidence : null,
       };
 
       await setDoc(docRef, firestoreData);

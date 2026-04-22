@@ -94,6 +94,16 @@ export interface TransportDocument {
   qrCodeData?: string;
   signedAt?: string;
 
+  /** Canónico: URLs de todas las páginas del documento ADR (p. ej. 1ª y 2ª hoja). */
+  documentPhotoUrls?: string[];
+  /** Canónico: paths en Storage correspondientes a documentPhotoUrls. */
+  documentPhotoPaths?: string[];
+  /** Legacy: primer URL de la galería. Mantener por compatibilidad con docs antiguos. */
+  documentPhotoUrl?: string;
+  /** Legacy: primer path. */
+  documentPhotoPath?: string;
+  aiExtractionConfidence?: number;
+
   createdBy?: string;
   createdAt: string;
   updatedAt: string;

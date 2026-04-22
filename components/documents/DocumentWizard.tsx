@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ChevronLeft, Building2, MapPin, Package, CheckCircle2,
-  Plus, Trash2, Truck, FileText, UserCheck, Anchor, Plane,
+  Plus, Trash2, Truck,
 } from 'lucide-react-native';
 
 import FormField from '../ui/FormField';
@@ -349,50 +349,36 @@ export default function DocumentWizard({
 
   const validateStep = (): string | null => {
     if (step === 1) {
-      if (!form.vehiclePlate) return 'Introduce la matrícula del vehículo.';
-      if (!form.transportDate) return 'Introduce la fecha de transporte.';
-      if (form.transportMode === 'maritime' && !form.vesselName && !form.portOfDeparture) {
-        return 'En modo marítimo indica al menos buque o puerto de salida.';
+      if (!form.shipperName) return 'Nombre del origen es obligatorio.';
+      if (!form.shipperAddress) return 'Dirección de origen es obligatoria.';
+      if (!hasValidCoordinates(form.originLat, form.originLng)) {
+        return 'Selecciona la dirección de ORIGEN desde el buscador para obtener coordenadas.';
       }
-      if (form.transportMode === 'air' && !form.airWaybillNumber && !form.departureAirport) {
-        return 'En modo aéreo indica al menos AWB o aeropuerto de salida.';
+      if (form.shipperNIF && !validateNIF(form.shipperNIF)) {
+        return 'El NIF/CIF de origen no tiene un formato válido.';
       }
     }
     if (step === 2) {
-      if (!form.shipperName) return 'Nombre del expedidor es obligatorio.';
-      if (!form.shipperAddress) return 'Dirección del expedidor es obligatoria.';
-      if (!hasValidCoordinates(form.originLat, form.originLng)) {
-        return 'Selecciona la dirección del expedidor desde el buscador para obtener coordenadas válidas.';
+      if (!form.consigneeName) return 'Nombre del destino es obligatorio.';
+      if (!form.consigneeAddress) return 'Dirección de destino es obligatoria.';
+      if (!hasValidCoordinates(form.destinationLat, form.destinationLng)) {
+        return 'Selecciona la dirección de DESTINO desde el buscador para obtener coordenadas.';
       }
-      if (form.shipperNIF && !validateNIF(form.shipperNIF)) {
-        return 'El NIF/CIF del expedidor no tiene un formato válido.';
-      }
-      if (form.loaderNIF && !validateNIF(form.loaderNIF)) {
-        return 'El NIF/CIF del cargador no tiene un formato válido.';
+      if (form.consigneeNIF && !validateNIF(form.consigneeNIF)) {
+        return 'El NIF/CIF de destino no tiene un formato válido.';
       }
     }
     if (step === 3) {
-      if (!form.consigneeName) return 'Nombre del destinatario es obligatorio.';
-      if (!form.consigneeAddress) return 'Dirección del destinatario es obligatoria.';
-      if (!hasValidCoordinates(form.destinationLat, form.destinationLng)) {
-        return 'Selecciona la dirección del destinatario desde el buscador para obtener coordenadas válidas.';
-      }
-      if (form.consigneeNIF && !validateNIF(form.consigneeNIF)) {
-        return 'El NIF/CIF del destinatario no tiene un formato válido.';
-      }
-    }
-    if (step === 4) {
+      if (!form.vehiclePlate) return 'Introduce la matrícula del vehículo.';
+      if (!form.transportDate) return 'Introduce la fecha de transporte.';
       if (goods.length === 0) return 'Añade al menos una mercancía peligrosa.';
       const invalid = goods.find((g) => !g.quantity || g.quantity <= 0);
       if (invalid) return 'Todas las mercancías deben tener cantidad > 0.';
     }
-    if (step === 5) {
-      if (form.carrierCIF && !validateNIF(form.carrierCIF)) {
-        return 'El CIF del transportista no tiene un formato válido.';
-      }
-    }
     return null;
   };
+
+  const TOTAL_STEPS = 3;
 
   const handleNext = () => {
     const err = validateStep();
@@ -400,7 +386,7 @@ export default function DocumentWizard({
       Alert.alert('Revisa el formulario', err);
       return;
     }
-    if (step < 5) setStep(step + 1);
+    if (step < TOTAL_STEPS) setStep(step + 1);
   };
 
   const handlePrev = () => {
@@ -425,7 +411,7 @@ export default function DocumentWizard({
   };
 
   const submitLabel = useMemo(() => {
-    if (step < 5) return 'Siguiente';
+    if (step < TOTAL_STEPS) return 'Siguiente';
     return mode === 'edit' ? 'Guardar cambios' : 'Crear documento';
   }, [step, mode]);
 
@@ -439,12 +425,21 @@ export default function DocumentWizard({
       </SafeAreaView>
 
       <View style={styles.stepperContainer}>
-        {[1, 2, 3, 4, 5].map((s) => (
-          <View key={s} style={styles.stepIndicatorWrapper}>
-            <View style={[styles.stepDot, step >= s && styles.stepDotActive]}>
-              <Text style={[styles.stepNum, step >= s && styles.stepNumActive]}>{s}</Text>
+        {[
+          { n: 1, label: 'Origen' },
+          { n: 2, label: 'Destino' },
+          { n: 3, label: 'Mercancías' },
+        ].map((s, i, arr) => (
+          <View key={s.n} style={styles.stepIndicatorWrapper}>
+            <View style={{ alignItems: 'center' }}>
+              <View style={[styles.stepDot, step >= s.n && styles.stepDotActive]}>
+                <Text style={[styles.stepNum, step >= s.n && styles.stepNumActive]}>{s.n}</Text>
+              </View>
+              <Text style={[styles.stepLabel, step >= s.n && styles.stepLabelActive]}>
+                {s.label}
+              </Text>
             </View>
-            {s < 5 && <View style={[styles.stepLine, step > s && styles.stepLineActive]} />}
+            {i < arr.length - 1 && <View style={[styles.stepLine, step > s.n && styles.stepLineActive]} />}
           </View>
         ))}
       </View>
@@ -455,69 +450,8 @@ export default function DocumentWizard({
           {step === 1 && (
             <View>
               <View style={styles.sectionHeader}>
-                <Truck color={Colors.orange.dark} size={20} />
-                <Text style={styles.sectionTitle}>Modo y datos del transporte</Text>
-              </View>
-
-              <Text style={styles.fieldLabel}>Modo de transporte *</Text>
-              <View style={styles.modeRow}>
-                {(['road', 'maritime', 'air'] as const).map((m) => {
-                  const active = form.transportMode === m;
-                  const Icon = m === 'road' ? Truck : m === 'maritime' ? Anchor : Plane;
-                  const label = m === 'road' ? 'Carretera' : m === 'maritime' ? 'Marítimo' : 'Aéreo';
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      onPress={() => update('transportMode', m)}
-                      style={[styles.modeCard, active && styles.modeCardActive]}
-                      activeOpacity={0.7}
-                    >
-                      <Icon color={active ? '#fff' : Colors.text.secondary} size={20} />
-                      <Text style={[styles.modeCardText, active && styles.modeCardTextActive]}>{label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <FormField label="Matrícula del vehículo (tractora)" value={form.vehiclePlate} onChangeText={(v) => update('vehiclePlate', v)} placeholder="1234-XXX" required />
-              <FormField label="Matrícula del remolque" value={form.trailerPlate} onChangeText={(v) => update('trailerPlate', v)} placeholder="Opcional" />
-              <FormField label="Fecha de transporte" value={form.transportDate} onChangeText={(v) => update('transportDate', v)} placeholder="AAAA-MM-DD" required />
-              <FormField label="Código de restricción en túneles" value={form.tunnelCode} onChangeText={(v) => update('tunnelCode', v.toUpperCase())} placeholder="Ej: D/E, C/D, (-)" />
-
-              {form.transportMode === 'maritime' && (
-                <>
-                  <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
-                    <Anchor color={Colors.status.info} size={18} />
-                    <Text style={styles.sectionTitle}>Marítimo</Text>
-                  </View>
-                  <FormField label="Buque (Vessel)" value={form.vesselName} onChangeText={(v) => update('vesselName', v)} placeholder="Nombre del buque" />
-                  <FormField label="Puerto de salida" value={form.portOfDeparture} onChangeText={(v) => update('portOfDeparture', v)} placeholder="Ej: Barcelona" />
-                  <FormField label="Puerto de descarga" value={form.portOfDischarge} onChangeText={(v) => update('portOfDischarge', v)} placeholder="Ej: Algeciras" />
-                  <FormField label="ID de contenedor" value={form.containerId} onChangeText={(v) => update('containerId', v)} placeholder="BIC code" />
-                  <FormField label="Nº de precinto" value={form.sealNumber} onChangeText={(v) => update('sealNumber', v)} />
-                  <FormField label="Tipo de contenedor" value={form.containerType} onChangeText={(v) => update('containerType', v)} placeholder="20ft, 40ft, reefer..." />
-                </>
-              )}
-
-              {form.transportMode === 'air' && (
-                <>
-                  <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
-                    <Plane color={Colors.status.info} size={18} />
-                    <Text style={styles.sectionTitle}>Aéreo</Text>
-                  </View>
-                  <FormField label="Nº Air Waybill (AWB)" value={form.airWaybillNumber} onChangeText={(v) => update('airWaybillNumber', v)} />
-                  <FormField label="Aeropuerto de salida" value={form.departureAirport} onChangeText={(v) => update('departureAirport', v)} placeholder="IATA" />
-                  <FormField label="Aeropuerto de destino" value={form.destinationAirport} onChangeText={(v) => update('destinationAirport', v)} placeholder="IATA" />
-                </>
-              )}
-            </View>
-          )}
-
-          {step === 2 && (
-            <View>
-              <View style={styles.sectionHeader}>
                 <Building2 color={Colors.orange.dark} size={20} />
-                <Text style={styles.sectionTitle}>Expedidor</Text>
+                <Text style={styles.sectionTitle}>Origen</Text>
               </View>
 
               {userId ? (
@@ -530,7 +464,7 @@ export default function DocumentWizard({
 
               <FormField label="Nombre / Empresa" value={form.shipperName} onChangeText={(v) => update('shipperName', v)} placeholder="Nombre del expedidor" required />
               <PlaceAutocomplete
-                label="Dirección (con coordenadas)"
+                label="Dirección (con ubicación)"
                 value={form.shipperAddress}
                 onInputChange={(v) => update('shipperAddress', v)}
                 onSelect={handleShipperSelect}
@@ -538,26 +472,17 @@ export default function DocumentWizard({
                 placeholder="Calle, ciudad..."
                 required
               />
-              <FormField label="NIF / CIF" value={form.shipperNIF} onChangeText={(v) => update('shipperNIF', v.toUpperCase())} placeholder="B12345678" />
-              <FormField label="Persona de contacto" value={form.shipperContact} onChangeText={(v) => update('shipperContact', v)} />
-              <FormField label="Teléfono de contacto" value={form.shipperPhone} onChangeText={(v) => update('shipperPhone', v)} keyboardType="phone-pad" />
-
-              <View style={[styles.sectionHeader, { marginTop: Spacing.xl }]}>
-                <Package color={Colors.text.secondary} size={18} />
-                <Text style={styles.sectionTitleSecondary}>Cargador (opcional)</Text>
-              </View>
-              <FormField label="Nombre del cargador" value={form.loaderName} onChangeText={(v) => update('loaderName', v)} />
-              <FormField label="Dirección" value={form.loaderAddress} onChangeText={(v) => update('loaderAddress', v)} />
-              <FormField label="NIF/CIF" value={form.loaderNIF} onChangeText={(v) => update('loaderNIF', v.toUpperCase())} />
-              <FormField label="Contacto" value={form.loaderContact} onChangeText={(v) => update('loaderContact', v)} />
+              <FormField label="Contacto (opcional)" value={form.shipperContact} onChangeText={(v) => update('shipperContact', v)} />
+              <FormField label="Teléfono (opcional)" value={form.shipperPhone} onChangeText={(v) => update('shipperPhone', v)} keyboardType="phone-pad" />
+              <FormField label="NIF / CIF (opcional)" value={form.shipperNIF} onChangeText={(v) => update('shipperNIF', v.toUpperCase())} placeholder="B12345678" />
             </View>
           )}
 
-          {step === 3 && (
+          {step === 2 && (
             <View>
               <View style={styles.sectionHeader}>
                 <MapPin color={Colors.status.info} size={20} />
-                <Text style={styles.sectionTitle}>Destinatario</Text>
+                <Text style={styles.sectionTitle}>Destino</Text>
               </View>
 
               {userId ? (
@@ -570,7 +495,7 @@ export default function DocumentWizard({
 
               <FormField label="Nombre / Empresa" value={form.consigneeName} onChangeText={(v) => update('consigneeName', v)} placeholder="Nombre del destinatario" required />
               <PlaceAutocomplete
-                label="Dirección (con coordenadas)"
+                label="Dirección (con ubicación)"
                 value={form.consigneeAddress}
                 onInputChange={(v) => update('consigneeAddress', v)}
                 onSelect={handleConsigneeSelect}
@@ -578,15 +503,28 @@ export default function DocumentWizard({
                 placeholder="Calle, ciudad..."
                 required
               />
-              <FormField label="NIF / CIF" value={form.consigneeNIF} onChangeText={(v) => update('consigneeNIF', v.toUpperCase())} placeholder="B12345678" />
-              <FormField label="Persona de contacto" value={form.consigneeContact} onChangeText={(v) => update('consigneeContact', v)} />
-              <FormField label="Teléfono de contacto" value={form.consigneePhone} onChangeText={(v) => update('consigneePhone', v)} keyboardType="phone-pad" />
+              <FormField label="Contacto (opcional)" value={form.consigneeContact} onChangeText={(v) => update('consigneeContact', v)} />
+              <FormField label="Teléfono (opcional)" value={form.consigneePhone} onChangeText={(v) => update('consigneePhone', v)} keyboardType="phone-pad" />
+              <FormField label="NIF / CIF (opcional)" value={form.consigneeNIF} onChangeText={(v) => update('consigneeNIF', v.toUpperCase())} placeholder="B12345678" />
             </View>
           )}
 
-          {step === 4 && (
+          {step === 3 && (
             <View>
               <View style={styles.sectionHeader}>
+                <Truck color={Colors.text.secondary} size={20} />
+                <Text style={styles.sectionTitleSecondary}>Transporte</Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <FormField label="Matrícula" value={form.vehiclePlate} onChangeText={(v) => update('vehiclePlate', v.toUpperCase())} placeholder="1234ABC" required />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <FormField label="Fecha" value={form.transportDate} onChangeText={(v) => update('transportDate', v)} placeholder="AAAA-MM-DD" required />
+                </View>
+              </View>
+
+              <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
                 <Package color={Colors.orange.dark} size={20} />
                 <Text style={styles.sectionTitle}>Mercancías peligrosas</Text>
               </View>
@@ -641,16 +579,6 @@ export default function DocumentWizard({
                             <FormField label="Embalaje" value={item.packagingType ?? ''} onChangeText={(v) => updateGood(idx, { packagingType: v })} placeholder="Bidón, IBC..." />
                           </View>
                         </View>
-                        {form.transportMode === 'maritime' && (
-                          <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: 2 }}>
-                            <View style={{ flex: 1 }}>
-                              <FormField label="P. inflamación (°C)" value={String(item.flashPoint ?? '')} onChangeText={(v) => updateGood(idx, { flashPoint: v ? Number(v) : undefined })} keyboardType="numeric" />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <FormField label="EMS" value={item.emsCode ?? ''} onChangeText={(v) => updateGood(idx, { emsCode: v })} placeholder="F-A S-B" />
-                            </View>
-                          </View>
-                        )}
                       </View>
                     );
                   })}
@@ -663,55 +591,16 @@ export default function DocumentWizard({
                   {goods.length === 0 ? 'Añadir mercancía peligrosa' : 'Añadir otra mercancía'}
                 </Text>
               </TouchableOpacity>
-            </View>
-          )}
-
-          {step === 5 && (
-            <View>
-              <View style={styles.sectionHeader}>
-                <UserCheck color={Colors.orange.dark} size={20} />
-                <Text style={styles.sectionTitle}>Transportista (opcional)</Text>
-              </View>
-              <FormField label="Nombre" value={form.carrierName} onChangeText={(v) => update('carrierName', v)} />
-              <FormField label="CIF" value={form.carrierCIF} onChangeText={(v) => update('carrierCIF', v.toUpperCase())} />
-              <FormField label="Dirección" value={form.carrierAddress} onChangeText={(v) => update('carrierAddress', v)} />
-              <FormField label="Contacto" value={form.carrierContact} onChangeText={(v) => update('carrierContact', v)} />
-
-              <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
-                <FileText color={Colors.orange.dark} size={20} />
-                <Text style={styles.sectionTitle}>Declarante</Text>
-              </View>
-              <FormField label="Nombre del declarante" value={form.declarantName} onChangeText={(v) => update('declarantName', v)} />
-              <Text style={styles.fieldLabel}>Rol del declarante</Text>
-              <View style={styles.roleRow}>
-                {(['shipper', 'consignee', 'loader', 'forwarder', 'carrier'] as DeclarantStatus[]).map((r) => {
-                  const active = form.declarantStatus === r;
-                  const label = r === 'shipper' ? 'Expedidor' : r === 'consignee' ? 'Destinatario' : r === 'loader' ? 'Cargador' : r === 'forwarder' ? 'Transitario' : 'Transportista';
-                  return (
-                    <TouchableOpacity
-                      key={r}
-                      onPress={() => update('declarantStatus', active ? '' : r)}
-                      style={[styles.rolePill, active && styles.rolePillActive]}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[styles.rolePillText, active && styles.rolePillTextActive]}>{label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              <FormField label="Lugar de declaración" value={form.declarationPlace} onChangeText={(v) => update('declarationPlace', v)} />
 
               <View style={styles.summaryBlock}>
                 <View style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'center', marginBottom: Spacing.sm }}>
                   <CheckCircle2 color={Colors.status.success} size={18} />
                   <Text style={styles.summaryTitle}>Resumen</Text>
                 </View>
-                <Text style={styles.summaryItem}>• Modo: {form.transportMode === 'road' ? 'Carretera' : form.transportMode === 'maritime' ? 'Marítimo' : 'Aéreo'}</Text>
-                <Text style={styles.summaryItem}>• Expedidor: {form.shipperName || '—'}</Text>
-                <Text style={styles.summaryItem}>• Destinatario: {form.consigneeName || '—'}</Text>
-                <Text style={styles.summaryItem}>• Mercancías: {goods.length} materia(s)</Text>
-                <Text style={styles.summaryItem}>• Vehículo: {form.vehiclePlate || '—'}</Text>
-                <Text style={styles.summaryItem}>• Fecha: {form.transportDate || '—'}</Text>
+                <Text style={styles.summaryItem}>• Origen: {form.shipperName || '—'}</Text>
+                <Text style={styles.summaryItem}>• Destino: {form.consigneeName || '—'}</Text>
+                <Text style={styles.summaryItem}>• Mercancías: {goods.length}</Text>
+                <Text style={styles.summaryItem}>• Vehículo: {form.vehiclePlate || '—'} · {form.transportDate || '—'}</Text>
                 <Text style={styles.summaryItem}>
                   • Coords: origen {hasValidCoordinates(form.originLat, form.originLng) ? '✓' : '✗'}, destino {hasValidCoordinates(form.destinationLat, form.destinationLng) ? '✓' : '✗'}
                 </Text>
@@ -725,7 +614,7 @@ export default function DocumentWizard({
       <View style={styles.footer}>
         <AppButton
           label={submitLabel}
-          onPress={step === 5 ? handleSubmit : handleNext}
+          onPress={step === TOTAL_STEPS ? handleSubmit : handleNext}
           isLoading={loading}
           fullWidth
           size="lg"
@@ -764,7 +653,9 @@ const styles = StyleSheet.create({
   stepDotActive: { backgroundColor: Colors.orange.dark, borderColor: Colors.orange.dark },
   stepNum: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.text.secondary },
   stepNumActive: { color: '#fff' },
-  stepLine: { width: 24, height: 2, backgroundColor: Colors.border.default, marginHorizontal: 3 },
+  stepLabel: { fontSize: 10, color: Colors.text.tertiary, marginTop: 4, fontWeight: FontWeight.medium },
+  stepLabelActive: { color: Colors.orange.dark, fontWeight: FontWeight.bold },
+  stepLine: { width: 36, height: 2, backgroundColor: Colors.border.default, marginHorizontal: 6, marginTop: -14 },
   stepLineActive: { backgroundColor: Colors.orange.dark },
   container: { flex: 1 },
   scrollContent: { padding: Spacing.xl, paddingBottom: Spacing['4xl'] },
