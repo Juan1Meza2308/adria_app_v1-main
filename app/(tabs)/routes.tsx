@@ -14,6 +14,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useRouteStore } from '../../store/routeStore';
 import RouteCard from '../../components/routes/RouteCard';
 import EmptyState from '../../components/ui/EmptyState';
+import { useSubscription } from '../../hooks/useSubscription';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { RouteStatus } from '../../types/route';
@@ -30,6 +31,7 @@ export default function RoutesScreen() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { routes, fetchRoutes, isLoading, filter, setFilter, getFilteredRoutes } = useRouteStore();
+  const { canAccess } = useSubscription();
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -44,6 +46,31 @@ export default function RoutesScreen() {
 
   const filteredRoutes = getFilteredRoutes();
   const activeCount = routes.filter((r) => r.status === 'active').length;
+
+  // Guard de nivel de pantalla: si no tiene acceso, mostrar upsell
+  if (!canAccess('rutas_adr')) {
+    return (
+      <View style={[styles.root, { justifyContent: 'center', alignItems: 'center', padding: Spacing['2xl'] }]}>
+        <Map color={Colors.orange.light} size={64} strokeWidth={1.5} />
+        <Text style={[styles.title, { textAlign: 'center', marginTop: Spacing.xl }]}>Rutas ADR</Text>
+        <Text style={{ fontSize: FontSize.base, color: Colors.text.secondary, textAlign: 'center', marginTop: Spacing.sm, lineHeight: 22 }}>
+          Planifica y gestiona tus rutas de transporte ADR. Disponible en el plan Copiloto Básico.
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.push('/profile/subscription' as any)}
+          style={{
+            marginTop: Spacing.xl,
+            backgroundColor: Colors.orange.dark,
+            paddingVertical: Spacing.md,
+            paddingHorizontal: Spacing['2xl'],
+            borderRadius: Radius.lg,
+          }}
+        >
+          <Text style={{ color: '#fff', fontWeight: FontWeight.bold, fontSize: FontSize.base }}>Ver planes</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>

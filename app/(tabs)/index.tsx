@@ -19,6 +19,7 @@ import StatCard from '../../components/ui/StatCard';
 import OfflineBanner from '../../components/ui/OfflineBanner';
 import AlertBanner from '../../components/ui/AlertBanner';
 import AppCard from '../../components/ui/AppCard';
+import FeatureGuard from '../../components/ui/FeatureGuard';
 import DocumentCard from '../../components/documents/DocumentCard';
 import RouteCard from '../../components/routes/RouteCard';
 import { Colors } from '../../constants/colors';
@@ -169,34 +170,54 @@ export default function DashboardScreen() {
                   ]
                 : QUICK_ACTIONS;
               return ordered;
-            })().map((action) => (
-              <TouchableOpacity
-                key={action.id}
-                style={styles.quickAction}
-                activeOpacity={0.85}
-                onPress={() => {
-                  if (action.id === 'signage') {
-                    const active = getActiveRoute();
-                    if (active) {
-                      router.push({ pathname: '/signage/camera', params: { routeId: active.id, position: 'rear' } });
-                    } else if (routes.length > 0) {
-                      router.push({ pathname: '/signage/camera', params: { routeId: routes[0].id, position: 'rear' } });
-                    } else {
-                      Alert.alert('Sin rutas', 'Necesitas una ruta activa para validar señalización.');
+            })().map((action) => {
+              const button = (
+                <TouchableOpacity
+                  key={action.id}
+                  style={styles.quickAction}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    if (action.id === 'signage') {
+                      const active = getActiveRoute();
+                      if (active) {
+                        router.push({ pathname: '/signage/camera', params: { routeId: active.id, position: 'rear' } });
+                      } else if (routes.length > 0) {
+                        router.push({ pathname: '/signage/camera', params: { routeId: routes[0].id, position: 'rear' } });
+                      } else {
+                        Alert.alert('Sin rutas', 'Necesitas una ruta activa para validar señalización.');
+                      }
+                    } else if (action.id === 'route') {
+                      router.push('/(tabs)/routes');
+                    } else if (action.id === 'scan') {
+                      // escaneo_ia siempre está disponible (no requiere plan)
+                      router.push('/document/digitize' as any);
                     }
-                  } else if (action.id === 'route') {
-                    router.push('/(tabs)/routes');
-                  } else if (action.id === 'scan') {
-                    router.push('/document/digitize' as any);
-                  }
-                }}
-              >
-                <View style={[styles.quickActionIcon, { backgroundColor: action.bg }]}>
-                  {action.icon}
-                </View>
-                <Text style={styles.quickActionLabel}>{action.label}</Text>
-              </TouchableOpacity>
-            ))}
+                  }}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: action.bg }]}>
+                    {action.icon}
+                  </View>
+                  <Text style={styles.quickActionLabel}>{action.label}</Text>
+                </TouchableOpacity>
+              );
+
+              // 'scan' (escaneo_ia) siempre libre según regla de negocio
+              if (action.id === 'route') {
+                return (
+                  <FeatureGuard key={action.id} feature="rutas_adr">
+                    {button}
+                  </FeatureGuard>
+                );
+              }
+              if (action.id === 'signage') {
+                return (
+                  <FeatureGuard key={action.id} feature="analisis_senalizacion">
+                    {button}
+                  </FeatureGuard>
+                );
+              }
+              return button;
+            })}
           </View>
         </View>
 
