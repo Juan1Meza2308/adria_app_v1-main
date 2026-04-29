@@ -133,7 +133,11 @@ function PlanCard({ config, isCurrentPlan, isProcessing, onSelect }: PlanCardPro
 
 // Helper: formats ISO date string to 'dd de mes de yyyy' in Spanish
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', {
+  if (!iso) return 'Fecha no disponible';
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return 'Fecha no disponible';
+  
+  return date.toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -149,8 +153,8 @@ export default function SubscriptionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [portalModalVisible, setPortalModalVisible] = useState(false);
 
-  // En la app móvil solo mostramos planes de conductor (sin copiloto_empresa)
-  const visiblePlans = [PLANS.free, PLANS.copiloto_basico, PLANS.copiloto_pro];
+  // Planes en orden descendente: PRO primero, Gratis al final
+  const visiblePlans = [PLANS.copiloto_pro, PLANS.copiloto_basico, PLANS.free];
 
   const handleSelectPlan = async (planId: SubscriptionPlan) => {
     if (!driverId) {
@@ -234,24 +238,30 @@ export default function SubscriptionScreen() {
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Current plan summary */}
+        {/* Current plan summary — tarjeta naranja */}
         <View style={styles.currentPlanCard}>
+          {/* Etiqueta superior */}
+          <View style={styles.currentPlanLabel}>
+            <Text style={styles.currentPlanLabelText}>TU PLAN ACTUAL</Text>
+          </View>
+
           <View style={styles.currentPlanHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.currentPlanName}>{currentConfig.name}</Text>
               <Text style={[
                 styles.currentPlanStatus,
-                cancelAtPeriodEnd && { color: Colors.status.warning },
+                cancelAtPeriodEnd && { color: 'rgba(255,255,255,0.75)' },
               ]}>
                 {currentPlan === 'free'
                   ? 'Sin suscripción activa'
                   : cancelAtPeriodEnd
                     ? 'Cancelada — acceso activo'
-                    : 'Activa y al día'}
+                    : 'Activa y al día ✓'}
               </Text>
             </View>
-            <Sparkles color={Colors.orange.dark} size={32} />
+            <Sparkles color="rgba(255,255,255,0.85)" size={32} />
           </View>
+
           <Text style={styles.currentPlanPrice}>
             {currentConfig.priceYearly}€
             <Text style={styles.currentPlanPeriod}>
@@ -262,11 +272,10 @@ export default function SubscriptionScreen() {
           {/* Banner: cancelado con periodo de gracia */}
           {cancelAtPeriodEnd && subscriptionEnd && currentPlan !== 'free' && (
             <View style={styles.cancelBanner}>
-              <AlertTriangle color={Colors.status.warning} size={16} />
+              <AlertTriangle color="rgba(255,255,255,0.9)" size={16} />
               <Text style={styles.cancelBannerText}>
-                Tu suscripción ha sido cancelada. Mantienes acceso hasta el{' '}
+                Suscripción cancelada. Acceso hasta el{' '}
                 <Text style={{ fontWeight: FontWeight.bold }}>{formatDate(subscriptionEnd)}</Text>.
-                Después pasarás al plan Gratuito.
               </Text>
             </View>
           )}
@@ -274,7 +283,7 @@ export default function SubscriptionScreen() {
           {/* Texto: próxima renovación */}
           {!cancelAtPeriodEnd && subscriptionEnd && currentPlan !== 'free' && (
             <View style={styles.renewalRow}>
-              <RefreshCw color={Colors.text.tertiary} size={14} />
+              <RefreshCw color="rgba(255,255,255,0.7)" size={14} />
               <Text style={styles.renewalText}>
                 Próxima renovación: {formatDate(subscriptionEnd)}
               </Text>
@@ -289,7 +298,7 @@ export default function SubscriptionScreen() {
               variant="outline"
               isLoading={processingPlan === currentPlan}
               icon={<CreditCard color={Colors.orange.dark} size={16} />}
-              style={{ marginTop: Spacing.md }}
+              style={{ marginTop: Spacing.md, backgroundColor: '#fff', borderColor: '#fff' }}
             />
           )}
         </View>
@@ -413,14 +422,27 @@ const styles = StyleSheet.create({
     gap: Spacing.base,
   },
 
-  // Current plan card
+  // Current plan card — fondo naranja
   currentPlanCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.orange.dark,
     borderRadius: Radius.xl,
     padding: Spacing.xl,
-    borderWidth: 1,
-    borderColor: Colors.border.light,
-    ...Shadow.sm,
+    ...Shadow.md,
+    overflow: 'hidden',
+  },
+  currentPlanLabel: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 4,
+    marginBottom: Spacing.md,
+  },
+  currentPlanLabelText: {
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: '#fff',
+    letterSpacing: 1,
   },
   currentPlanHeader: {
     flexDirection: 'row',
@@ -431,22 +453,22 @@ const styles = StyleSheet.create({
   currentPlanName: {
     fontSize: FontSize.xl,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: '#fff',
   },
   currentPlanStatus: {
     fontSize: FontSize.sm,
-    color: Colors.status.success,
-    fontWeight: FontWeight.bold,
+    color: 'rgba(255,255,255,0.80)',
+    fontWeight: FontWeight.semibold,
     marginTop: 4,
   },
   currentPlanPrice: {
     fontSize: 36,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: '#fff',
   },
   currentPlanPeriod: {
     fontSize: FontSize.base,
-    color: Colors.text.secondary,
+    color: 'rgba(255,255,255,0.75)',
     fontWeight: FontWeight.regular,
   },
   cancelBanner: {
@@ -455,15 +477,15 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginTop: Spacing.md,
     padding: Spacing.md,
-    backgroundColor: Colors.status.warningBg,
+    backgroundColor: 'rgba(0,0,0,0.15)',
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.status.warningBorder ?? Colors.status.warning,
+    borderColor: 'rgba(255,255,255,0.25)',
   },
   cancelBannerText: {
     flex: 1,
     fontSize: FontSize.sm,
-    color: Colors.status.warning,
+    color: 'rgba(255,255,255,0.92)',
     lineHeight: 20,
   },
   renewalRow: {
@@ -474,7 +496,7 @@ const styles = StyleSheet.create({
   },
   renewalText: {
     fontSize: FontSize.sm,
-    color: Colors.text.tertiary,
+    color: 'rgba(255,255,255,0.75)',
   },
 
   // Error

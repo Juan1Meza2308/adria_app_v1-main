@@ -93,8 +93,8 @@ async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: D
       stripeCustomerId: d.stripeCustomerId ?? undefined,
       subscriptionPlan: d.subscriptionPlan ?? undefined,
       subscriptionStatus: d.subscriptionStatus ?? undefined,
-      cancelAtPeriodEnd: d.cancel_at_period_end ?? false,
-      subscriptionEnd: d.subscription_end ?? undefined,
+      cancelAtPeriodEnd: d.cancelAtPeriodEnd ?? false,
+      subscriptionEnd: d.subscriptionExpiry ?? undefined,
     };
   }
 

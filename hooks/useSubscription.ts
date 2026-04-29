@@ -36,7 +36,21 @@ export function useSubscription(): UseSubscriptionReturn {
 
   const features = useMemo(() => planConfig.features, [plan]);
 
-  const isActive = status === 'active' || status === 'past_due';
+  // Verificar si la suscripción expiró (fecha de fin superada)
+  const isExpired = useMemo(() => {
+    if (!cancelAtPeriodEnd || !subscriptionEnd) return false;
+    const endDate = new Date(subscriptionEnd);
+    return !isNaN(endDate.getTime()) && endDate.getTime() < Date.now();
+  }, [cancelAtPeriodEnd, subscriptionEnd]);
+
+  // Si está expirado, tratamos al usuario como si fuera gratuito
+  const effectivePlan: SubscriptionPlan = isExpired ? 'free' : plan;
+  const effectiveFeatures = useMemo(
+    () => (isExpired ? PLANS.free.features : features),
+    [isExpired, features],
+  );
+
+  const isActive = (status === 'active' || status === 'past_due') && !isExpired;
 
   const canAccess = useCallback(
     (feature: SubscriptionFeature): boolean => {
@@ -44,9 +58,9 @@ export function useSubscription(): UseSubscriptionReturn {
       if (feature === 'escaneo_ia') return true;
 
       if (!isActive) return false;
-      return features.includes(feature);
+      return effectiveFeatures.includes(feature);
     },
-    [isActive, features],
+    [isActive, effectiveFeatures],
   );
 
   return {
