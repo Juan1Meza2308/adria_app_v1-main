@@ -1,12 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, CircleCheck as CheckCircle, Mail } from 'lucide-react-native';
+import { Clock, CircleCheck as CheckCircle, Mail, LogOut, RefreshCw } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
+import { useAuthStore } from '../../store/authStore';
 
 const STEPS = [
   { icon: <CheckCircle color={Colors.status.success} size={20} />, label: 'Solicitud enviada', done: true },
@@ -16,6 +17,51 @@ const STEPS = [
 
 export default function PendingApprovalScreen() {
   const router = useRouter();
+  const { profile, isAuthenticated, signOut, refreshProfile } = useAuthStore();
+  const [loggingOut, setLoggingOut] = React.useState(false);
+
+  // Si la cuenta ya está activa, redirigir al dashboard automáticamente.
+  useEffect(() => {
+    if (isAuthenticated && profile?.accountStatus === 'active') {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, profile?.accountStatus]);
+
+  // Polling cada 15s: re-lee users/{uid} para detectar que el admin nos activó.
+  // onAuthStateChanged no dispara cuando cambia el doc de Firestore, sólo cuando
+  // cambia el usuario de Firebase Auth. Por eso necesitamos el polling.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const id = setInterval(() => {
+      refreshProfile();
+    }, 15_000);
+    return () => clearInterval(id);
+  }, [isAuthenticated, refreshProfile]);
+
+  const handleLogout = () => {
+    if (loggingOut) return; // guard anti doble-tap
+    Alert.alert('Cerrar sesión', '¿Salir de esta cuenta?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: async () => {
+          setLoggingOut(true);
+          try {
+            await signOut();
+          } catch (e) {
+            console.warn('[pending] signOut error:', e);
+          } finally {
+            // Navegamos explícitamente a onboarding. El guard de (auth)/_layout
+            // sólo redirige cuando isAuthenticated es true; al quedar en false
+            // simplemente renderiza la stack sin sacarnos de /pending.
+            setLoggingOut(false);
+            router.replace('/(auth)/onboarding');
+          }
+        },
+      },
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -52,10 +98,18 @@ export default function PendingApprovalScreen() {
 
         <View style={styles.actions}>
           <AppButton
-            label="Volver al inicio"
-            onPress={() => router.replace('/(auth)/login')}
+            label="Comprobar estado"
+            onPress={refreshProfile}
+            fullWidth
+            icon={<RefreshCw color="#fff" size={16} />}
+            style={{ marginBottom: Spacing.sm }}
+          />
+          <AppButton
+            label="Cerrar sesión"
+            onPress={handleLogout}
             variant="outline"
             fullWidth
+            icon={<LogOut color={Colors.orange.dark} size={16} />}
           />
         </View>
       </View>

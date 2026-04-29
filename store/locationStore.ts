@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import {
   startBackgroundTracking,
   stopBackgroundTracking,
+  startForegroundWatch,
+  stopForegroundWatch,
   getCurrentPosition,
   isTrackingActive,
 } from '../services/locationService';
@@ -14,11 +16,14 @@ interface LocationStore {
   currentSpeed: number | null;
   permissionDenied: boolean;
   error: string | null;
+  isLiveWatching: boolean;
   startTracking: (routeId: string, driverId: string) => Promise<boolean>;
   stopTracking: () => Promise<void>;
   syncTrackingState: () => Promise<void>;
   fetchCurrentPosition: () => Promise<void>;
   updatePosition: (lat: number, lng: number, speed?: number | null) => void;
+  startLiveUpdates: () => Promise<boolean>;
+  stopLiveUpdates: () => Promise<void>;
 }
 
 const MIN_VALID_SPEED_MPS = 0.5;
@@ -37,6 +42,7 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
   currentSpeed: null,
   permissionDenied: false,
   error: null,
+  isLiveWatching: false,
 
   startTracking: async (routeId, driverId) => {
     set({ error: null });
@@ -84,5 +90,23 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
 
   updatePosition: (lat, lng, speed) => {
     set({ currentLat: lat, currentLng: lng, currentSpeed: normalizeSpeed(speed ?? null) });
+  },
+
+  startLiveUpdates: async () => {
+    if (get().isLiveWatching) return true;
+    const ok = await startForegroundWatch((lat, lng) => {
+      get().updatePosition(lat, lng);
+    });
+    if (ok) {
+      set({ isLiveWatching: true, permissionDenied: false });
+    } else {
+      set({ permissionDenied: true });
+    }
+    return ok;
+  },
+
+  stopLiveUpdates: async () => {
+    await stopForegroundWatch();
+    set({ isLiveWatching: false });
   },
 }));

@@ -1,0 +1,290 @@
+rules_version = '2';
+
+// Reglas Firestore del proyecto QA (app móvil).
+// Basadas en las reglas web (Adria Web/adria-platform-v1/firestore.rules) para garantizar
+// compatibilidad de modelo. Extensiones propias del móvil: alerts, driverDocuments.
+// Compat transicional: `driverId` puede ser el id del doc `drivers/` (canónico web) o
+// el `auth.uid` (legacy móvil). Sin esta compat los docs móviles antiguos perderían acceso.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Tolerante a dos schemas:
+    //   - canónico (web nuevo): roles: ["admin"] (array)
+    //   - legacy:                role: "admin"   (string)
+    // Esto evita que usuarios creados con el schema viejo pierdan permisos
+    // (ej: el admin panel no les listaría los pendientes por rule denied).
+    function hasRole(role) {
+      return isAuth() && (
+        (getUserData().roles is list && role in getUserData().roles) ||
+        getUserData().role == role
+      );
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    // Compat: el driverId puede ser el doc id de drivers/ (modelo web) o auth.uid (legacy móvil).
+    function isDriverAssignedCompat(driverId) {
+      return driverId != null && (
+        driverId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/drivers/$(driverId)) &&
+          get(/databases/$(database)/documents/drivers/$(driverId)).data.userId == request.auth.uid)
+      );
+    }
+
+    function isCompanyOwnerCompat(companyId) {
+      return companyId != null &&
+        exists(/databases/$(database)/documents/companies/$(companyId)) &&
+        get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow read: if isAuth() && (isSelf(userId) || isAdmin());
+      allow create: if isAuth() && isSelf(userId);
+      allow update: if isAuth() && (isSelf(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---------- companies ----------
+    match /companies/{companyId} {
+      allow read: if isAuth() && (
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuth() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuth() && (
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ---------- drivers ----------
+    match /drivers/{driverId} {
+      allow read: if isAuth() && (
+        resource.data.userId == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth() && (
+        request.resource.data.userId == request.auth.uid ||
+        isCompanyOwnerCompat(request.resource.data.companyId) ||
+        isAdmin()
+      );
+      allow update: if isAuth() && (
+        resource.data.userId == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+      allow delete: if isAuth() && (
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+    }
+
+    // ---------- transportDocuments ----------
+    match /transportDocuments/{documentId} {
+      allow read: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth() &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow delete: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+
+      // Subcolección dangerousGoods: acceso condicionado al padre.
+      match /dangerousGoods/{goodId} {
+        allow read: if isAuth() && (
+          get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.createdBy == request.auth.uid ||
+          isDriverAssignedCompat(get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.driverId) ||
+          isCompanyOwnerCompat(get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.companyId) ||
+          isAdmin()
+        );
+        allow write: if isAuth() && (
+          get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.createdBy == request.auth.uid ||
+          isDriverAssignedCompat(get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.driverId) ||
+          isCompanyOwnerCompat(get(/databases/$(database)/documents/transportDocuments/$(documentId)).data.companyId) ||
+          isAdmin()
+        );
+      }
+    }
+
+    // ---------- routes ----------
+    match /routes/{routeId} {
+      allow read: if isAuth() && (
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth();
+      allow update: if isAuth() && (
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow delete: if isAuth() && (
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+
+      // Puntos de tracking GPS: el conductor asignado los escribe.
+      match /trackingPoints/{pointId} {
+        allow read: if isAuth() && (
+          isDriverAssignedCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.driverId) ||
+          isCompanyOwnerCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.companyId) ||
+          isAdmin()
+        );
+        allow create: if isAuth() &&
+          isDriverAssignedCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.driverId);
+      }
+
+      match /alerts/{alertId} {
+        allow read: if isAuth() && (
+          isDriverAssignedCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.driverId) ||
+          isCompanyOwnerCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.companyId) ||
+          isAdmin()
+        );
+        allow update: if isAuth() && (
+          isDriverAssignedCompat(get(/databases/$(database)/documents/routes/$(routeId)).data.driverId) ||
+          isAdmin()
+        );
+      }
+    }
+
+    // ---------- sharedRoutes ----------
+    // Lectura pública: cualquier persona con el token puede leer (igual que web).
+    match /sharedRoutes/{sharedId} {
+      allow read: if true;
+      allow create: if isAuth() &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // ---------- signageValidations ----------
+    match /signageValidations/{validationId} {
+      allow read: if isAuth() && (
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth() &&
+        isDriverAssignedCompat(request.resource.data.driverId);
+      allow update: if isAuth() && (
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+
+      match /photos/{photoId} {
+        allow read: if isAuth();
+        allow create: if isAuth();
+      }
+    }
+
+    // ---------- alerts (colección propia móvil) ----------
+    // driverId puede ser doc de drivers/ o auth.uid (legacy).
+    match /alerts/{alertId} {
+      allow read: if isAuth() && isDriverAssignedCompat(resource.data.driverId);
+      allow list: if isAuth();
+      allow create: if isAuth() && isDriverAssignedCompat(request.resource.data.driverId);
+      allow update, delete: if isAuth() && isDriverAssignedCompat(resource.data.driverId);
+    }
+
+    // ---------- driverDocuments (licencia, ADR cert, CAP, seguro) ----------
+    // Preparado para E07.
+    match /driverDocuments/{docId} {
+      allow read: if isAuth() && (
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth() &&
+        isDriverAssignedCompat(request.resource.data.driverId);
+      allow update, delete: if isAuth() && (
+        isDriverAssignedCompat(resource.data.driverId) ||
+        isAdmin()
+      );
+    }
+
+    // ---------- businessEntities (autocomplete shipper/consignee) ----------
+    match /businessEntities/{entityId} {
+      allow read: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isCompanyOwnerCompat(resource.data.companyId) ||
+        isAdmin()
+      );
+      allow list: if isAuth();
+      allow create: if isAuth() &&
+        request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isAuth() && (
+        resource.data.createdBy == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // ---------- unMaterials (catálogo ADR, solo lectura) ----------
+    match /unMaterials/{unNumber} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    // ---------- subscriptionPlans (catálogo, solo lectura) ----------
+    match /subscriptionPlans/{planId} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+    }
+
+    // ---------- auditLogs ----------
+    match /auditLogs/{logId} {
+      allow read: if isAuth() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+
+    // ---------- emailLogs (solo admin lee; funciones crean) ----------
+    match /emailLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuth();
+      allow update, delete: if false;
+    }
+
+    // Cualquier otra colección: denegada por defecto.
+  }
+}

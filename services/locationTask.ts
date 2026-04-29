@@ -11,21 +11,18 @@ let locationCallback:
   | ((lat: number, lng: number, speed: number | null) => void)
   | null = null;
 
-// Throttle: minimum 15 seconds between Firestore writes, minimum 50 meters movement
+// Heartbeat: escribir a Firestore una vez cada 5 minutos mientras la ruta esté activa,
+// aunque el conductor esté parado (sin mínimo de distancia). La navegación fina la hace
+// Waze/Google Maps; Firestore solo recibe "pings" periódicos para dashboard/despachador.
+const WRITE_INTERVAL_MS = 5 * 60 * 1000; // 5 minutos
+
 let lastWriteTime = 0;
 let lastWriteLat: number | null = null;
 let lastWriteLng: number | null = null;
 
-function shouldWrite(lat: number, lng: number): boolean {
+function shouldWrite(_lat: number, _lng: number): boolean {
   const now = Date.now();
-  if (now - lastWriteTime < 15_000) return false;
-  if (lastWriteLat !== null && lastWriteLng !== null) {
-    const dLat = lat - lastWriteLat;
-    const dLng = lng - lastWriteLng;
-    // Approximate meters: 1 degree ≈ 111km
-    const distM = Math.sqrt(dLat * dLat + dLng * dLng) * 111_000;
-    if (distM < 50) return false;
-  }
+  if (now - lastWriteTime < WRITE_INTERVAL_MS) return false;
   return true;
 }
 

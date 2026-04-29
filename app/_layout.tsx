@@ -3,11 +3,23 @@ import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Platform } from 'react-native';
+import { LogBox, Platform } from 'react-native';
+
+// Silenciar avisos conocidos de dev-mode que no afectan al comportamiento:
+// - "Unable to activate keep awake": el emulador Android no expone wake lock real.
+// - "InvocationTargetException" envolviendo la promesa anterior en LogBox.
+if (__DEV__) {
+  LogBox.ignoreLogs([
+    /Unable to activate keep awake/i,
+    /InvocationTargetException/i,
+  ]);
+}
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useAuthStore } from '../store/authStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useLocationStore } from '../store/locationStore';
+import { useConnectivityStore } from '../store/connectivityStore';
+import { useUIStore, useActiveTheme } from '../store/uiStore';
 import {
   addNotificationReceivedListener,
   addNotificationResponseListener,
@@ -17,6 +29,8 @@ function ServicesInitializer() {
   const { user, isAuthenticated, initialize } = useAuthStore();
   const { register, incrementUnread } = useNotificationStore();
   const { syncTrackingState } = useLocationStore();
+  const { initialize: initConnectivity } = useConnectivityStore();
+  const { initialize: initUI } = useUIStore();
   const receivedSub = useRef<ReturnType<typeof addNotificationReceivedListener> | null>(null);
   const responseSub = useRef<ReturnType<typeof addNotificationResponseListener> | null>(null);
 
@@ -24,6 +38,18 @@ function ServicesInitializer() {
   useEffect(() => {
     const unsubscribe = initialize();
     return unsubscribe;
+  }, []);
+
+  // Initialize connectivity watcher (drains offline queue on reconnect)
+  useEffect(() => {
+    const unsub = initConnectivity();
+    return unsub;
+  }, []);
+
+  // Initialize theme listener
+  useEffect(() => {
+    const unsub = initUI();
+    return unsub;
   }, []);
 
   useEffect(() => {
@@ -54,6 +80,7 @@ function ServicesInitializer() {
 
 export default function RootLayout() {
   useFrameworkReady();
+  const theme = useActiveTheme();
 
   return (
     <SafeAreaProvider>
@@ -64,9 +91,11 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="document/[id]" />
         <Stack.Screen name="route/[id]" />
+        <Stack.Screen name="verify/[code]" />
+        <Stack.Screen name="scan" />
         <Stack.Screen name="+not-found" />
       </Stack>
-      <StatusBar style="dark" />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
     </SafeAreaProvider>
   );
 }

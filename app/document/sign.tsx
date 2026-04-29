@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,30 +7,97 @@ import {
   PanResponder,
   Alert,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { ChevronLeft, Pen, RotateCcw, CheckCircle2, Info } from 'lucide-react-native';
+import { ChevronLeft, Pen, RotateCcw, CheckCircle2, Info, AlertTriangle, MapPin, ShieldCheck } from 'lucide-react-native';
+import * as Crypto from 'expo-crypto';
 import { useDocumentStore } from '../../store/documentStore';
 import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+import { hasValidRouteCoordinates } from '../../utils/coordinateUtils';
+import { TransportDocument } from '../../types/document';
 
-function generateSignatureHash(docId: string, uid: string): string {
-  const raw = `${docId}:${uid}:${Date.now()}:${Math.random().toString(36).substring(2)}`;
-  return btoa(raw).replace(/[^a-zA-Z0-9]/g, '').substring(0, 48);
+// Mismo formato que la web (DocumentDetail.tsx:505-509): "sha256:" + 32 bytes aleatorios en hex.
+async function generateSignatureHash(): Promise<string> {
+  const bytes = await Crypto.getRandomBytesAsync(32);
+  const hex = Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `sha256:${hex}`;
+}
+
+type Gate = {
+  ok: boolean;
+  reason?: string;
+};
+
+type GateCheck = {
+  coords: Gate;
+  adr: Gate;
+  adrDaysUntilExpiry: number | null;
+};
+
+function computeGates(doc: TransportDocument | null, adrExpiry?: string): GateCheck {
+  const coordsOk = doc
+    ? hasValidRouteCoordinates(doc.originLat, doc.originLng, doc.destinationLat, doc.destinationLng)
+    : false;
+
+  let adrOk = false;
+  let adrDays: number | null = null;
+  if (adrExpiry) {
+    const expDate = new Date(adrExpiry);
+    if (!isNaN(expDate.getTime())) {
+      const now = new Date();
+      adrDays = Math.floor((expDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      adrOk = adrDays > 0;
+    }
+  }
+
+  return {
+    coords: {
+      ok: coordsOk,
+      reason: coordsOk ? undefined : 'Faltan coordenadas de origen o destino. Edita el documento para añadirlas antes de firmar.',
+    },
+    adr: {
+      ok: adrOk,
+      reason: !adrExpiry
+        ? 'No se encontró certificado ADR en tu perfil. Solicita al administrador que lo registre.'
+        : adrDays !== null && adrDays <= 0
+          ? 'Tu certificado ADR ha caducado. Renuévalo antes de firmar nuevos documentos.'
+          : undefined,
+    },
+    adrDaysUntilExpiry: adrDays,
+  };
 }
 
 export default function DocumentSignScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user } = useAuthStore();
-  const { signDocument } = useDocumentStore();
+  const { user, driver } = useAuthStore();
+  const { signDocument, getDocumentById } = useDocumentStore();
 
   const [paths, setPaths] = useState<string[]>([]);
   const [currentPath, setCurrentPath] = useState('');
   const [saving, setSaving] = useState(false);
+  const [document, setDocument] = useState<TransportDocument | null>(null);
+  const [loadingDoc, setLoadingDoc] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    setLoadingDoc(true);
+    getDocumentById(id)
+      .then((d) => setDocument(d))
+      .finally(() => setLoadingDoc(false));
+  }, [id, getDocumentById]);
+
+  const gates = useMemo(() => computeGates(document, driver?.adrCertExpiry), [document, driver?.adrCertExpiry]);
+  // Bypass temporal: el certificado ADR no bloquea la firma. Se sigue mostrando como
+  // aviso visual para que el conductor regularice cuando pueda, pero no impide firmar.
+  const canSign = gates.coords.ok;
 
   const panResponder = useMemo(
     () =>
@@ -63,6 +130,11 @@ export default function DocumentSignScreen() {
   };
 
   const handleSave = async () => {
+    if (!canSign) {
+      const reasons = [gates.coords.reason].filter(Boolean).join('\n\n');
+      Alert.alert('No se puede firmar', reasons);
+      return;
+    }
     if (paths.length === 0) {
       Alert.alert('Firma vacía', 'Dibuja tu firma antes de guardar.');
       return;
@@ -71,7 +143,7 @@ export default function DocumentSignScreen() {
 
     setSaving(true);
     try {
-      const hash = generateSignatureHash(id, user.id);
+      const hash = await generateSignatureHash();
       await signDocument(id, hash);
       Alert.alert(
         'Documento firmado',
@@ -96,7 +168,58 @@ export default function DocumentSignScreen() {
         <Text style={styles.headerTitle}>Firmar Documento</Text>
       </SafeAreaView>
 
-      <View style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentPad} keyboardShouldPersistTaps="handled">
+        {loadingDoc ? (
+          <View style={styles.loadingRow}>
+            <ActivityIndicator color={Colors.orange.dark} />
+            <Text style={styles.instruction}>Cargando documento...</Text>
+          </View>
+        ) : (
+          <View style={styles.gatesContainer}>
+            <View style={[styles.gateCard, gates.coords.ok ? styles.gateOk : styles.gateFail]}>
+              <MapPin color={gates.coords.ok ? Colors.status.success : Colors.status.error} size={18} />
+              <View style={styles.gateTextBox}>
+                <Text style={styles.gateTitle}>
+                  {gates.coords.ok ? 'Coordenadas de ruta verificadas' : 'Coordenadas incompletas'}
+                </Text>
+                {gates.coords.reason && <Text style={styles.gateReason}>{gates.coords.reason}</Text>}
+              </View>
+            </View>
+            <View
+              style={[
+                styles.gateCard,
+                gates.adr.ok ? styles.gateOk : styles.gateWarn,
+              ]}
+            >
+              <ShieldCheck
+                color={gates.adr.ok ? Colors.status.success : Colors.status.warning}
+                size={18}
+              />
+              <View style={styles.gateTextBox}>
+                <Text style={styles.gateTitle}>
+                  {gates.adr.ok
+                    ? `Certificado ADR vigente${gates.adrDaysUntilExpiry !== null && gates.adrDaysUntilExpiry <= 30 ? ` (expira en ${gates.adrDaysUntilExpiry} días)` : ''}`
+                    : 'Certificado ADR — pendiente de regularizar'}
+                </Text>
+                {!gates.adr.ok && (
+                  <Text style={styles.gateReason}>
+                    Puedes firmar igual, pero registra tu certificado ADR cuando puedas.
+                  </Text>
+                )}
+                {!gates.adr.ok && (
+                  <TouchableOpacity
+                    style={styles.gateCta}
+                    onPress={() => router.push('/profile/documents' as any)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.gateCtaText}>Subir mi certificado ADR →</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+        )}
+
         <View style={styles.instructionRow}>
           <Pen color={Colors.orange.dark} size={16} />
           <Text style={styles.instruction}>Firma con tu dedo dentro del recuadro</Text>
@@ -148,14 +271,14 @@ export default function DocumentSignScreen() {
             Se genera un hash único que garantiza la autenticidad e integridad del documento ADR. El estado cambiará a "Firmado".
           </Text>
         </View>
-      </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.saveBtn, (isEmpty || saving) && styles.saveBtnDisabled]}
+          style={[styles.saveBtn, (isEmpty || saving || !canSign) && styles.saveBtnDisabled]}
           onPress={handleSave}
           activeOpacity={0.85}
-          disabled={isEmpty || saving}
+          disabled={isEmpty || saving || !canSign}
         >
           {saving ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -184,7 +307,42 @@ const styles = StyleSheet.create({
   },
   backBtn: { padding: Spacing.xs, marginRight: Spacing.xs },
   headerTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  content: { flex: 1, padding: Spacing.xl },
+  content: { flex: 1 },
+  contentPad: { padding: Spacing.xl },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.md },
+  gatesContainer: { gap: Spacing.sm, marginBottom: Spacing.lg },
+  gateCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+  },
+  gateOk: {
+    backgroundColor: Colors.status.successBg,
+    borderColor: `${Colors.status.success}44`,
+  },
+  gateFail: {
+    backgroundColor: Colors.status.errorBg,
+    borderColor: `${Colors.status.error}44`,
+  },
+  gateWarn: {
+    backgroundColor: Colors.status.warningBg,
+    borderColor: `${Colors.status.warning}44`,
+  },
+  gateTextBox: { flex: 1 },
+  gateTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, color: Colors.text.primary },
+  gateReason: { fontSize: FontSize.xs, color: Colors.text.secondary, marginTop: 2, lineHeight: 16 },
+  gateCta: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: Colors.orange.dark,
+  },
+  gateCtaText: { color: '#fff', fontSize: FontSize.xs, fontWeight: FontWeight.bold },
   instructionRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,6 +9,7 @@ export const mockProfile: Profile = {
   phone: '+34 612 345 678',
   accountStatus: 'active',
   companyId: 'company-001',
+  roles: ['driver'],
 };
 
 export const mockDriver: Driver = {
@@ -29,6 +30,7 @@ export const mockDocuments: TransportDocument[] = [
     id: 'doc-001',
     documentNumber: 'CMR-2025-0041',
     status: 'dispatched',
+    transportMode: 'road',
     expeditor: {
       name: 'Química Ibérica S.L.',
       address: 'Pol. Ind. Can Parellada, 45',
@@ -75,6 +77,7 @@ export const mockDocuments: TransportDocument[] = [
     id: 'doc-002',
     documentNumber: 'CMR-2025-0039',
     status: 'completed',
+    transportMode: 'road',
     expeditor: {
       name: 'Repsol Distribución',
       address: 'Av. de Burgos 12',
@@ -115,6 +118,7 @@ export const mockDocuments: TransportDocument[] = [
     id: 'doc-003',
     documentNumber: 'CMR-2025-0043',
     status: 'pending',
+    transportMode: 'road',
     expeditor: {
       name: 'BASF España S.L.',
       address: 'Calle Numancia 28',
@@ -164,6 +168,7 @@ export const mockDocuments: TransportDocument[] = [
     id: 'doc-004',
     documentNumber: 'CMR-2025-0038',
     status: 'signed',
+    transportMode: 'road',
     expeditor: {
       name: 'Airbus Defence & Space',
       address: 'Camino de la Montaña s/n',

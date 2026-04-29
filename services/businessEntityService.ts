@@ -1,0 +1,183 @@
+/**
+ * BusinessEntities móvil — autocompleta expedidor/destinatario frecuentes
+ * y registra nuevas al crear documento.
+ *
+ * Portado (simplificado) de `Adria Web/.../services/businessEntityService.ts`.
+ * Misma colección `businessEntities`, mismo schema canónico:
+ *   { taxId, name, address, city, postalCode, country, phone, contactPerson,
+ *     type, defaultLatitude, defaultLongitude, totalShipmentsAsShipper,
+ *     totalShipmentsAsConsignee, lastShipmentDate, createdBy, createdAt, updatedAt }
+ */
+import { db } from '../lib/firebase';
+import {
+  collection, query, where, orderBy, limit as fsLimit,
+  getDocs, doc, setDoc, updateDoc, serverTimestamp,
+} from '@react-native-firebase/firestore';
+
+const COLLECTION = 'businessEntities';
+
+export type BusinessEntityType = 'shipper' | 'consignee' | 'both';
+
+export interface BusinessEntityRecord {
+  id: string;
+  taxId?: string;
+  name: string;
+  address: string;
+  city?: string;
+  postalCode?: string;
+  country?: string;
+  phone?: string;
+  contactPerson?: string;
+  type: BusinessEntityType;
+  defaultLatitude?: number;
+  defaultLongitude?: number;
+  totalShipmentsAsShipper: number;
+  totalShipmentsAsConsignee: number;
+  lastShipmentDate?: string;
+  createdBy: string;
+  updatedAt: string;
+}
+
+function snapToEntity(id: string, d: any): BusinessEntityRecord {
+  return {
+    id,
+    taxId: d.taxId ?? undefined,
+    name: d.name ?? '',
+    address: d.address ?? '',
+    city: d.city ?? '',
+    postalCode: d.postalCode ?? '',
+    country: d.country ?? 'España',
+    phone: d.phone ?? undefined,
+    contactPerson: d.contactPerson ?? undefined,
+    type: (d.type ?? 'both') as BusinessEntityType,
+    defaultLatitude: d.defaultLatitude ?? undefined,
+    defaultLongitude: d.defaultLongitude ?? undefined,
+    totalShipmentsAsShipper: d.totalShipmentsAsShipper ?? 0,
+    totalShipmentsAsConsignee: d.totalShipmentsAsConsignee ?? 0,
+    lastShipmentDate: d.lastShipmentDate ?? undefined,
+    createdBy: d.createdBy ?? '',
+    updatedAt: d.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+  };
+}
+
+export const businessEntityService = {
+  /**
+   * Lista las entities creadas por el usuario, ordenadas por `lastShipmentDate` desc.
+   * Opcionalmente filtra por `type` (shipper/consignee/both).
+   */
+  async listRecent(userId: string, type?: BusinessEntityType, max: number = 20): Promise<BusinessEntityRecord[]> {
+    try {
+      const baseCol = collection(db, COLLECTION);
+      // Sin índice compuesto por default: filtramos y ordenamos en cliente.
+      const q = query(baseCol, where('createdBy', '==', userId), fsLimit(100));
+      const snap = await getDocs(q);
+      let rows: BusinessEntityRecord[] = snap.docs.map((d: any) => snapToEntity(d.id, d.data()));
+      if (type) rows = rows.filter((r: BusinessEntityRecord) => r.type === type || r.type === 'both');
+      rows.sort((a: BusinessEntityRecord, b: BusinessEntityRecord) => (b.lastShipmentDate ?? '').localeCompare(a.lastShipmentDate ?? ''));
+      return rows.slice(0, max);
+    } catch (e) {
+      console.error('[businessEntityService] listRecent error:', e);
+      return [];
+    }
+  },
+
+  /**
+   * Busca por taxId (CIF/NIF) — global, no filtrado por usuario (web también lo hace así).
+   * Si existe, devuelve la primera.
+   */
+  async findByTaxId(taxId: string): Promise<BusinessEntityRecord | null> {
+    const clean = taxId.replace(/[\s-]/g, '').toUpperCase();
+    if (!clean) return null;
+    try {
+      const q = query(collection(db, COLLECTION), where('taxId', '==', clean), fsLimit(1));
+      const snap = await getDocs(q);
+      if (snap.empty) return null;
+      const d: any = snap.docs[0];
+      return snapToEntity(d.id, d.data());
+    } catch (e) {
+      console.error('[businessEntityService] findByTaxId error:', e);
+      return null;
+    }
+  },
+
+  /**
+   * Upsert por taxId — si existe incrementa contadores y actualiza coords/last;
+   * si no existe crea nueva con contador=1 en el rol correspondiente.
+   * Pensado para llamarse una vez por shipper y otra por consignee al crear documento.
+   */
+  async upsertFromDocument(params: {
+    userId: string;
+    role: 'shipper' | 'consignee';
+    taxId?: string;
+    name: string;
+    address: string;
+    city?: string;
+    postalCode?: string;
+    country?: string;
+    contactPerson?: string;
+    phone?: string;
+    lat?: number;
+    lng?: number;
+    shipmentDate: string;
+  }): Promise<void> {
+    if (!params.name || !params.address) return;
+
+    try {
+      const existing = params.taxId ? await this.findByTaxId(params.taxId) : null;
+
+      if (existing) {
+        const ref = doc(db, COLLECTION, existing.id);
+        const update: Record<string, any> = {
+          lastShipmentDate: params.shipmentDate,
+          updatedAt: serverTimestamp(),
+        };
+        if (params.role === 'shipper') update.totalShipmentsAsShipper = (existing.totalShipmentsAsShipper ?? 0) + 1;
+        else update.totalShipmentsAsConsignee = (existing.totalShipmentsAsConsignee ?? 0) + 1;
+
+        // Si no tenía coords y ahora sí, actualizar.
+        if (params.lat && params.lng && !existing.defaultLatitude) {
+          update.defaultLatitude = params.lat;
+          update.defaultLongitude = params.lng;
+        }
+
+        // Si el rol cambia (era solo shipper y ahora también consignee), marcar 'both'.
+        const newType: BusinessEntityType =
+          existing.type === 'both' ? 'both'
+            : existing.type !== params.role ? 'both'
+              : existing.type;
+        if (newType !== existing.type) update.type = newType;
+
+        await updateDoc(ref, update);
+        return;
+      }
+
+      // Crear nueva.
+      const newRef = doc(collection(db, COLLECTION));
+      const payload: Record<string, any> = {
+        taxId: params.taxId ? params.taxId.replace(/[\s-]/g, '').toUpperCase() : null,
+        name: params.name,
+        address: params.address,
+        city: params.city ?? '',
+        postalCode: params.postalCode ?? '',
+        country: params.country ?? 'España',
+        phone: params.phone ?? null,
+        contactPerson: params.contactPerson ?? null,
+        type: params.role,
+        defaultLatitude: params.lat ?? null,
+        defaultLongitude: params.lng ?? null,
+        totalShipmentsAsShipper: params.role === 'shipper' ? 1 : 0,
+        totalShipmentsAsConsignee: params.role === 'consignee' ? 1 : 0,
+        lastShipmentDate: params.shipmentDate,
+        createdBy: params.userId,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      await setDoc(newRef, payload);
+    } catch (e) {
+      // No bloqueamos la creación del documento por un fallo de upsert.
+      console.error('[businessEntityService] upsertFromDocument error:', e);
+    }
+  },
+};
+
+export default businessEntityService;
