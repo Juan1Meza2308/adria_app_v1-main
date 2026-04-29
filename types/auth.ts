@@ -35,7 +35,11 @@ export interface Driver {
   autonomoType?: AutonomoType;
   stripeCustomerId?: string;
   subscriptionPlan?: string;
-  subscriptionStatus?: 'active' | 'inactive' | 'trialing';
+  subscriptionStatus?: 'active' | 'inactive' | 'trialing' | 'past_due';
+  /** El webhook de Stripe activa este flag al cancelar. El usuario mantiene acceso hasta subscriptionEnd. */
+  cancelAtPeriodEnd?: boolean;
+  /** Fecha ISO en que termina el acceso al plan (cuando cancelAtPeriodEnd = true). */
+  subscriptionEnd?: string;
 }
 
 export interface AuthState {
