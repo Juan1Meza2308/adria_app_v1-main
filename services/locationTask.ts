@@ -7,7 +7,9 @@ export const LOCATION_TASK_NAME = 'background-location-task';
 
 let activeRouteId: string | null = null;
 let activeDriverId: string | null = null;
-let locationCallback: ((lat: number, lng: number) => void) | null = null;
+let locationCallback:
+  | ((lat: number, lng: number, speed: number | null) => void)
+  | null = null;
 
 // Throttle: minimum 15 seconds between Firestore writes, minimum 50 meters movement
 let lastWriteTime = 0;
@@ -30,7 +32,7 @@ function shouldWrite(lat: number, lng: number): boolean {
 export function setActiveTrackingContext(
   routeId: string,
   driverId: string,
-  callback: (lat: number, lng: number) => void
+  callback: (lat: number, lng: number, speed: number | null) => void
 ) {
   activeRouteId = routeId;
   activeDriverId = driverId;
@@ -63,7 +65,7 @@ TaskManager.defineTask(
     const latest = locations[locations.length - 1];
     const { latitude, longitude, accuracy, speed, heading } = latest.coords;
 
-    locationCallback?.(latitude, longitude);
+    locationCallback?.(latitude, longitude, speed ?? null);
 
     if (activeRouteId && activeDriverId && shouldWrite(latitude, longitude)) {
       try {

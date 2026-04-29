@@ -170,7 +170,7 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     if (!user) throw new Error('No autenticado');
 
     const token = `${routeId.substring(0, 6)}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 8)}`;
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
     const sharedRef = doc(collection(db, 'sharedRoutes'));
     await setDoc(sharedRef, {

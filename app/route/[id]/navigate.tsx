@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { X, Navigation, AlertTriangle, Play, MapPin } from 'lucide-react-native';
+import { X, Navigation, AlertTriangle, Play, MapPin, Share2 } from 'lucide-react-native';
 import RouteMapView from '../../../components/routes/RouteMapView';
+import ShareRouteModal from '../../../components/routes/ShareRouteModal';
 import { useRouteStore } from '../../../store/routeStore';
 import { useLocationStore } from '../../../store/locationStore';
 import { Colors } from '../../../constants/colors';
@@ -22,11 +23,17 @@ const { width } = Dimensions.get('window');
 export default function NavigateScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { routes } = useRouteStore();
-  const { currentLat, currentLng, isTracking, trackingRouteId, startTracking, stopTracking } = useLocationStore();
-  
+  const { routes, shareRoute } = useRouteStore();
+  const { currentLat, currentLng, currentSpeed, isTracking, trackingRouteId, startTracking, stopTracking } = useLocationStore();
+
   const [started, setStarted] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
   const route = routes.find((r) => r.id === id);
+
+  const handleGenerateLink = useCallback(async () => {
+    if (!id) throw new Error('Ruta no disponible');
+    return shareRoute(id);
+  }, [id, shareRoute]);
 
   useEffect(() => {
     if (route && route.status === 'active') {
@@ -69,6 +76,11 @@ export default function NavigateScreen() {
     ? { lat: route.currentLat, lng: route.currentLng }
     : null;
 
+  const speedKmh =
+    currentSpeed !== null && isTracking && trackingRouteId === route.id
+      ? Math.round(currentSpeed * 3.6)
+      : null;
+
   return (
     <View style={styles.root}>
       {/* MAPA A PANTALLA COMPLETA */}
@@ -90,6 +102,15 @@ export default function NavigateScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
             <X color={Colors.text.primary} size={24} />
           </TouchableOpacity>
+          {started && (
+            <TouchableOpacity
+              onPress={() => setShareModalVisible(true)}
+              style={styles.shareBtn}
+            >
+              <Share2 color={Colors.orange.dark} size={20} />
+              <Text style={styles.shareBtnText}>Compartir</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {started && (
@@ -135,7 +156,9 @@ export default function NavigateScreen() {
             </View>
             <View style={styles.etaDivider} />
             <View style={styles.etaStat}>
-              <Text style={styles.etaValue}>-- km/h</Text>
+              <Text style={styles.etaValue}>
+                {speedKmh !== null ? `${speedKmh} km/h` : '-- km/h'}
+              </Text>
               <Text style={styles.etaLabel}>Velocidad</Text>
             </View>
           </View>
@@ -155,6 +178,13 @@ export default function NavigateScreen() {
           )}
         </View>
       </SafeAreaView>
+
+      <ShareRouteModal
+        visible={shareModalVisible}
+        onClose={() => setShareModalVisible(false)}
+        onGenerateLink={handleGenerateLink}
+        routeLabel={`${route.origin.name} → ${route.destination.name}`}
+      />
     </View>
   );
 }
@@ -173,7 +203,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    justifyContent: 'space-between',
     marginBottom: Spacing.md,
     marginTop: Spacing.sm,
   },
@@ -183,6 +213,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     alignItems: 'center', justifyContent: 'center',
     ...Shadow.md,
+  },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    height: 44,
+    paddingHorizontal: Spacing.md,
+    borderRadius: 22,
+    backgroundColor: '#fff',
+    ...Shadow.md,
+  },
+  shareBtnText: {
+    color: Colors.orange.dark,
+    fontWeight: FontWeight.semibold,
+    fontSize: FontSize.sm,
   },
   
   instructionBanner: {

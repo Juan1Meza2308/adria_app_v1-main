@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -20,6 +19,7 @@ import StatusBadge from '../../components/ui/StatusBadge';
 import AppCard from '../../components/ui/AppCard';
 import AppButton from '../../components/ui/AppButton';
 import RouteMapView from '../../components/routes/RouteMapView';
+import ShareRouteModal from '../../components/routes/ShareRouteModal';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 
@@ -191,7 +191,12 @@ export default function RouteDetailScreen() {
   const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute } = useRouteStore();
   const { currentLat, currentLng } = useLocationStore();
   const [routeError, setRouteError] = useState<string | null>(null);
-  const [sharing, setSharing] = useState(false);
+  const [shareModalVisible, setShareModalVisible] = useState(false);
+
+  const handleGenerateLink = useCallback(async () => {
+    if (!id) throw new Error('Ruta no disponible');
+    return shareRoute(id);
+  }, [id, shareRoute]);
 
   const route = routes.find((r) => r.id === id);
 
@@ -426,21 +431,8 @@ export default function RouteDetailScreen() {
 
           {isActive && (
             <AppButton
-              label={sharing ? 'Generando enlace...' : 'Compartir ruta'}
-              isLoading={sharing}
-              onPress={async () => {
-                setSharing(true);
-                try {
-                  const url = await shareRoute(route.id);
-                  await Share.share({
-                    message: `Sigue mi ruta ADR en tiempo real en ADRIA.\nEnlace seguro: ${url}`,
-                  });
-                } catch {
-                  // share cancelled or failed
-                } finally {
-                  setSharing(false);
-                }
-              }}
+              label="Compartir ruta"
+              onPress={() => setShareModalVisible(true)}
               variant="outline"
               fullWidth
               size="md"
@@ -456,6 +448,13 @@ export default function RouteDetailScreen() {
           )}
         </View>
       </ScrollView>
+
+      <ShareRouteModal
+        visible={shareModalVisible}
+        onClose={() => setShareModalVisible(false)}
+        onGenerateLink={handleGenerateLink}
+        routeLabel={`${route.origin.name} → ${route.destination.name}`}
+      />
     </View>
   );
 }

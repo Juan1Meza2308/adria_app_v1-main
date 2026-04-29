@@ -31,7 +31,7 @@ export async function requestAllLocationPermissions(): Promise<{
 export async function startBackgroundTracking(
   routeId: string,
   driverId: string,
-  onLocationUpdate: (lat: number, lng: number) => void
+  onLocationUpdate: (lat: number, lng: number, speed: number | null) => void
 ): Promise<boolean> {
   if (Platform.OS === 'web') return false;
 
@@ -77,7 +77,11 @@ export async function isTrackingActive(): Promise<boolean> {
   return Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME).catch(() => false);
 }
 
-export async function getCurrentPosition(): Promise<{ lat: number; lng: number } | null> {
+export async function getCurrentPosition(): Promise<{
+  lat: number;
+  lng: number;
+  speed: number | null;
+} | null> {
   try {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') {
@@ -92,6 +96,7 @@ export async function getCurrentPosition(): Promise<{ lat: number; lng: number }
     return {
       lat: location.coords.latitude,
       lng: location.coords.longitude,
+      speed: location.coords.speed ?? null,
     };
   } catch {
     return null;
