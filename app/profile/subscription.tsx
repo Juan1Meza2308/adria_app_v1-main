@@ -166,8 +166,9 @@ export default function SubscriptionScreen() {
     setError(null);
 
     try {
-      // Usamos la URL de la plataforma web ya que Stripe no permite esquemas 'exp://' o custom
-      const webUrl = 'https://adria-v1-qa.web.app';
+      // Deep links nativos: Stripe devuelve al usuario directamente a la app
+      const successUrl = Linking.createURL('profile/subscription');
+      const cancelUrl = Linking.createURL('profile/subscription');
 
       // Si ya tiene suscripción activa con Stripe → mostrar modal de confirmación
       if (stripeCustomerId && currentPlan !== 'free') {
@@ -183,8 +184,6 @@ export default function SubscriptionScreen() {
       }
 
       // Nueva suscripción → crear checkout session
-      const successUrl = `${webUrl}/planes/success`;
-      const cancelUrl = webUrl;
       const sessionUrl = await createCheckoutSession(
         planId,
         'driver',
@@ -212,7 +211,7 @@ export default function SubscriptionScreen() {
     setProcessingPlan(currentPlan);
     setError(null);
     try {
-      const returnUrl = 'https://adria-v1-qa.web.app';
+      const returnUrl = Linking.createURL('profile/subscription');
       const portalUrl = await createPortalSession(stripeCustomerId, returnUrl);
       await WebBrowser.openBrowserAsync(portalUrl);
       await refreshProfile();
@@ -374,8 +373,8 @@ export default function SubscriptionScreen() {
                   if (!stripeCustomerId) return;
                   setProcessingPlan(currentPlan);
                   try {
-                    const webUrl = 'https://adria-v1-qa.web.app';
-                    const portalUrl = await createPortalSession(stripeCustomerId, webUrl);
+                    const returnUrl = Linking.createURL('profile/subscription');
+                    const portalUrl = await createPortalSession(stripeCustomerId, returnUrl);
                     await WebBrowser.openBrowserAsync(portalUrl);
                     await refreshProfile();
                   } catch (e: any) {

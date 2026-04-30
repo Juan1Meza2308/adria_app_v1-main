@@ -83,14 +83,14 @@ export default function RegisterScreen() {
         phone: formData.phone.trim() || null,
         roles: ['driver'],
         role: 'driver', // compat legacy (algún código viejo aún lo mira)
-        accountStatus: 'pending',
+        accountStatus: 'active',
         driverType, // 'empresa' | 'autonomo'
         tipoAutonomo: driverType === 'autonomo' ? 'conductor' : null,
         tipo: driverType === 'autonomo' ? 'autonomo' : 'empresa',
         driverLicense: formData.licenseNumber.trim() || null,
         requestedAt: serverTs(),
-        approvedAt: null,
-        approvedBy: null,
+        approvedAt: serverTs(),
+        approvedBy: 'auto',
         createdAt: serverTs(),
         updatedAt: serverTs(),
       });
@@ -259,21 +259,13 @@ export default function RegisterScreen() {
           ) : null}
 
           <AppButton
-            label={driverType === 'autonomo' ? 'Solicitar registro' : 'Crear cuenta'}
+            label="Crear cuenta"
             onPress={handleRegister}
             isLoading={isLoading}
             fullWidth
             size="lg"
             style={styles.submitButton}
           />
-
-          {driverType === 'autonomo' && (
-            <View style={styles.infoBox}>
-              <Text style={styles.infoText}>
-                Tu cuenta será revisada por el equipo de ADRIA antes de activarse. Recibirás un correo cuando esté lista.
-              </Text>
-            </View>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

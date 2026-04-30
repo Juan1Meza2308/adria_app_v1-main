@@ -25,11 +25,11 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/not-driver" />;
   }
 
-  // Bloqueo: si la cuenta está pendiente de aprobación o rechazada, no
-  // dejamos que entre a tabs. El guard de (auth) la redirigirá a /pending.
-  if (profile?.accountStatus === 'pending' || profile?.accountStatus === 'rejected') {
-    return <Redirect href="/(auth)/pending" />;
-  }
+  // TEMP: Bloqueo de cuenta pendiente/rechazada deshabilitado para pruebas con cliente.
+  // Descomentar cuando se active el flujo de aprobación manual.
+  // if (profile?.accountStatus === 'pending' || profile?.accountStatus === 'rejected') {
+  //   return <Redirect href="/(auth)/pending" />;
+  // }
 
   return (
     <Tabs

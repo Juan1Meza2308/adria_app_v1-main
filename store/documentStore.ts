@@ -185,6 +185,7 @@ export function firestoreToDocument(
     createdAt: toIso(data.createdAt) ?? new Date().toISOString(),
     updatedAt: toIso(data.updatedAt) ?? new Date().toISOString(),
     notes: data.notes ?? undefined,
+    routeId: data.routeId ?? undefined,
   };
 }
 
