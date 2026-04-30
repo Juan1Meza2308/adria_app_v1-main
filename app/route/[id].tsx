@@ -217,10 +217,19 @@ export default function RouteDetailScreen() {
     if (!route) return;
     if (route.cercaliaData) return;
     if (calculatingRouteId === route.id) return;
+
+    const oLat = route.origin?.coordinates?.lat;
+    const oLng = route.origin?.coordinates?.lng;
+    const dLat = route.destination?.coordinates?.lat;
+    const dLng = route.destination?.coordinates?.lng;
+
+    // Rechaza: null, undefined, NaN, Infinity, o exactamente cero (sin dato en Firestore)
     if (
-      !Number.isFinite(route.origin?.coordinates?.lat) ||
-      !Number.isFinite(route.destination?.coordinates?.lat)
+      !Number.isFinite(oLat) || !Number.isFinite(oLng) ||
+      !Number.isFinite(dLat) || !Number.isFinite(dLng) ||
+      oLat === 0 || oLng === 0 || dLat === 0 || dLng === 0
     ) return;
+
     calculateCercaliaRoute(route.id).catch((err) => {
       console.warn('[route detail] auto-calculate falló:', err?.message ?? err);
       setRouteError(err?.message ?? 'No se pudo calcular la ruta');

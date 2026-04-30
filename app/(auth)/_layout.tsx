@@ -16,11 +16,9 @@ export default function AuthLayout() {
         return <Redirect href="/(auth)/not-driver" />;
       }
     } else if (status === 'pending') {
-      // Cuenta pendiente de aprobación → mantenerla en la pantalla de pending.
-      // (Si ya está en /pending no re-redirigir para no hacer loop.)
-      if (pathname !== '/pending' && pathname !== '/(auth)/pending') {
-        return <Redirect href="/(auth)/pending" />;
-      }
+      // Para pruebas de cliente: bypass de revisión manual.
+      // Los usuarios recién registrados entran directo al dashboard.
+      return <Redirect href="/(tabs)" />;
     } else if (status === 'rejected') {
       // Cuenta rechazada: la dejamos en login/onboarding con mensaje.
       // (No hay pantalla específica de rechazo por ahora.)

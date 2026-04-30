@@ -8,6 +8,11 @@
     "scheme": "adria",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#E8630A"
+    },
     "ios": {
       "bundleIdentifier": "com.cooweb.adria",
       "supportsTablet": true,

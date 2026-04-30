@@ -2,8 +2,8 @@ export type RouteStatus = 'planned' | 'active' | 'completed' | 'cancelled';
 export type SignageStatus = 'not_validated' | 'pending' | 'compliant' | 'warning' | 'non_compliant';
 
 export interface GeoPoint {
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
 }
 
 export interface RouteStop {

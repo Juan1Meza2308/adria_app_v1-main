@@ -284,7 +284,13 @@ export default function DocumentDetailScreen() {
           <View style={styles.ctaBlock}>
             <AppButton
               label="Ver ruta asociada"
-              onPress={() => router.push('/(tabs)/routes')}
+              onPress={() => {
+                if (doc.routeId) {
+                  router.push(`/route/${doc.routeId}` as any);
+                } else {
+                  router.push('/(tabs)/routes' as any);
+                }
+              }}
               fullWidth
               size="lg"
               icon={<Truck color="#fff" size={18} />}

@@ -47,8 +47,8 @@ function firestoreToRoute(docId: string, data: Record<string, any>): Route {
       name: data.originName ?? data.startLocation?.name ?? 'Origen',
       address: data.originAddress ?? data.startLocation?.address ?? '',
       coordinates: {
-        lat: data.originLat ?? data.startLocation?.lat ?? 0,
-        lng: data.originLng ?? data.startLocation?.lng ?? 0,
+        lat: data.originLat ?? data.startLocation?.lat ?? null,
+        lng: data.originLng ?? data.startLocation?.lng ?? null,
       },
     },
     destination: {
@@ -56,8 +56,8 @@ function firestoreToRoute(docId: string, data: Record<string, any>): Route {
       name: data.destinationName ?? data.endLocation?.name ?? 'Destino',
       address: data.destinationAddress ?? data.endLocation?.address ?? '',
       coordinates: {
-        lat: data.destinationLat ?? data.endLocation?.lat ?? 0,
-        lng: data.destinationLng ?? data.endLocation?.lng ?? 0,
+        lat: data.destinationLat ?? data.endLocation?.lat ?? null,
+        lng: data.destinationLng ?? data.endLocation?.lng ?? null,
       },
     },
     stops: Array.isArray(data.stops)

@@ -108,4 +108,6 @@ export interface TransportDocument {
   createdAt: string;
   updatedAt: string;
   notes?: string;
+  /** ID de la ruta planificada generada al despachar este documento. */
+  routeId?: string;
 }

@@ -77,16 +77,7 @@ export default function PersonalInfoScreen() {
             </>
           )}
 
-          <AppButton
-            label="Solicitar modificación"
-            onPress={() => {}}
-            variant="outline"
-            style={{ marginTop: Spacing.xl }}
-            fullWidth
-          />
-          <Text style={styles.infoText}>
-            Para cambiar tus datos, debes comunicarte con soporte técnico por motivos de seguridad legal.
-          </Text>
+
 
         </ScrollView>
       </KeyboardAvoidingView>
