@@ -8,9 +8,10 @@ import {
   Platform,
   Share,
   ActivityIndicator,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Navigation, Clock, Ruler, Shield, Share2, Camera, Play, CircleCheck as CheckCircle, FileText, MapPin, Radio, CircleStop as StopCircle, LocateFixed, Route as RouteIcon, ChevronDown, ChevronUp, TriangleAlert } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouteStore } from '../../store/routeStore';
@@ -191,12 +192,25 @@ function InstructionsPanel({ instructions }: { instructions: { text: string; dis
 export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute, getRouteById } = useRouteStore();
+  const { routes, calculateCercaliaRoute, calculatingRouteId, shareRoute, getRouteById, fetchRoutes } = useRouteStore();
   const { currentLat, currentLng } = useLocationStore();
   const [routeError, setRouteError] = useState<string | null>(null);
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [loadingRoute, setLoadingRoute] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+
+  // Mount the WebView only after the entry animation completes; destroy it as
+  // soon as focus is lost so it doesn't compete with the back animation.
+  useFocusEffect(
+    useCallback(() => {
+      const task = InteractionManager.runAfterInteractions(() => setShowMap(true));
+      return () => {
+        task.cancel();
+        setShowMap(false);
+      };
+    }, []),
+  );
 
   const handleGenerateLink = useCallback(async () => {
     if (!id) throw new Error('Ruta no disponible');
@@ -209,7 +223,9 @@ export default function RouteDetailScreen() {
   useEffect(() => {
     if (!id || route) return;
     setLoadingRoute(true);
-    getRouteById(id).finally(() => setLoadingRoute(false));
+    getRouteById(id)
+      .then((found) => { if (!found) return fetchRoutes(); })
+      .finally(() => setLoadingRoute(false));
   }, [id, route]);
 
   // Auto-calcular trazado Cercalia al entrar si todavía no existe (como la web).
@@ -293,18 +309,24 @@ export default function RouteDetailScreen() {
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        <RouteMapView
-          origin={route.origin.coordinates}
-          destination={route.destination.coordinates}
-          waypoints={route.stops?.map((s) => s.coordinates)}
-          geometry={route.cercaliaData?.geometry}
-          bounds={route.cercaliaData?.bounds}
-          driverPosition={driverPos}
-          originLabel={route.origin.name}
-          destinationLabel={route.destination.name}
-          isLoading={isCalculating}
-          height={260}
-        />
+        {showMap ? (
+          <RouteMapView
+            origin={route.origin.coordinates}
+            destination={route.destination.coordinates}
+            waypoints={route.stops?.map((s) => s.coordinates)}
+            geometry={route.cercaliaData?.geometry}
+            bounds={route.cercaliaData?.bounds}
+            driverPosition={driverPos}
+            originLabel={route.origin.name}
+            destinationLabel={route.destination.name}
+            isLoading={isCalculating}
+            height={260}
+          />
+        ) : (
+          <View style={[styles.mapPlaceholder, { height: 260 }]}>
+            <ActivityIndicator color={Colors.orange.dark} size="small" />
+          </View>
+        )}
 
         {routeError && (
           <View style={styles.errorBanner}>
@@ -694,6 +716,13 @@ const styles = StyleSheet.create({
     color: Colors.status.success,
     fontWeight: FontWeight.medium,
     flex: 1,
+  },
+  mapPlaceholder: {
+    width: '100%',
+    borderRadius: Radius.xl,
+    backgroundColor: Colors.background.beige,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   notFound: {
     flex: 1,

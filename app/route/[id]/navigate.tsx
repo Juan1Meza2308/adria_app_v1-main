@@ -7,9 +7,10 @@ import {
   Platform,
   Dimensions,
   Alert,
+  InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { X, Navigation, AlertTriangle, Play, MapPin, Share2 } from 'lucide-react-native';
 import RouteMapView from '../../../components/routes/CercaliaWebMap';
 import ShareRouteModal from '../../../components/routes/ShareRouteModal';
@@ -75,7 +76,7 @@ const { width } = Dimensions.get('window');
 export default function NavigateScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { routes, updateRouteStatus, shareRoute } = useRouteStore();
+  const { routes, updateRouteStatus, shareRoute, calculateCercaliaRoute } = useRouteStore();
   const {
     currentLat,
     currentLng,
@@ -99,7 +100,28 @@ export default function NavigateScreen() {
   const [arrivalPrompted, setArrivalPrompted] = useState(false); // evita repetir alerta de llegada
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [showMap, setShowMap] = useState(false);
   const route = routes.find((r) => r.id === id);
+
+  // Montar el WebView solo tras terminar la animación de entrada; destruirlo al salir
+  // para que no compita con la animación de back y congele la UI.
+  useFocusEffect(
+    useCallback(() => {
+      const task = InteractionManager.runAfterInteractions(() => setShowMap(true));
+      return () => { task.cancel(); setShowMap(false); };
+    }, []),
+  );
+
+  // Si la ruta no tiene trazado Cercalia (edge-case: se entró directo sin pasar por detalle),
+  // calcularlo aquí también para que el mapa muestre la línea.
+  useEffect(() => {
+    if (!route || route.cercaliaData) return;
+    const { lat: oLat, lng: oLng } = route.origin.coordinates;
+    const { lat: dLat, lng: dLng } = route.destination.coordinates;
+    if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || !Number.isFinite(dLat) || !Number.isFinite(dLng)) return;
+    if (!oLat || !oLng || !dLat || !dLng) return;
+    calculateCercaliaRoute(route.id).catch(() => {/* silencioso: ya hay fallback en detalle */});
+  }, [route?.id]);
 
   const handleGenerateLink = useCallback(async () => {
     if (!id) throw new Error('Ruta no disponible');
@@ -365,15 +387,17 @@ export default function NavigateScreen() {
     <View style={styles.root}>
       {/* MAPA A PANTALLA COMPLETA */}
       <View style={StyleSheet.absoluteFill}>
-        <RouteMapView
-          origin={route.origin.coordinates}
-          destination={route.destination.coordinates}
-          waypoints={route.stops?.map((s) => s.coordinates)}
-          geometry={route.cercaliaData?.geometry}
-          bounds={route.cercaliaData?.bounds}
-          driverPosition={driverPos}
-          height={Dimensions.get('window').height}
-        />
+        {showMap && (
+          <RouteMapView
+            origin={route.origin.coordinates}
+            destination={route.destination.coordinates}
+            waypoints={route.stops?.map((s) => s.coordinates)}
+            geometry={route.cercaliaData?.geometry}
+            bounds={route.cercaliaData?.bounds}
+            driverPosition={driverPos}
+            height={Dimensions.get('window').height}
+          />
+        )}
       </View>
 
       {/* OVERLAYS */}

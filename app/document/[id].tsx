@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Alert,
   ActivityIndicator,
   Image,
+  Modal,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -62,6 +64,8 @@ export default function DocumentDetailScreen() {
   const { documents } = useDocumentStore();
   const { dispatchDocument } = useRouteStore();
   const [dispatching, setDispatching] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const navigatingRef = useRef(false);
 
   const doc = documents.find((d) => d.id === id);
 
@@ -77,7 +81,7 @@ export default function DocumentDetailScreen() {
           onPress: async () => {
             setDispatching(true);
             try {
-              const res = await dispatchDocument(doc.id);
+              const res = await dispatchDocument(doc.id, doc);
               Alert.alert(
                 'Ruta creada',
                 `Ruta ${res.routeNumber} generada. Ahora puedes iniciarla desde la pantalla de rutas.`,
@@ -189,11 +193,13 @@ export default function DocumentDetailScreen() {
                 }
               />
               {photoUrls.length === 1 ? (
-                <Image
-                  source={{ uri: photoUrls[0] }}
-                  style={styles.attachmentPhoto}
-                  resizeMode="cover"
-                />
+                <TouchableOpacity onPress={() => setLightboxUrl(photoUrls[0])} activeOpacity={0.9}>
+                  <Image
+                    source={{ uri: photoUrls[0] }}
+                    style={styles.attachmentPhoto}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
               ) : (
                 <ScrollView
                   horizontal
@@ -201,12 +207,14 @@ export default function DocumentDetailScreen() {
                   contentContainerStyle={{ gap: Spacing.sm }}
                 >
                   {photoUrls.map((url, i) => (
-                    <View key={i} style={styles.galleryItem}>
-                      <Image source={{ uri: url }} style={styles.galleryPhoto} resizeMode="cover" />
-                      <View style={styles.galleryPageBadge}>
-                        <Text style={styles.galleryPageText}>{i + 1}</Text>
+                    <TouchableOpacity key={i} onPress={() => setLightboxUrl(url)} activeOpacity={0.9}>
+                      <View style={styles.galleryItem}>
+                        <Image source={{ uri: url }} style={styles.galleryPhoto} resizeMode="cover" />
+                        <View style={styles.galleryPageBadge}>
+                          <Text style={styles.galleryPageText}>{i + 1}</Text>
+                        </View>
                       </View>
-                    </View>
+                    </TouchableOpacity>
                   ))}
                 </ScrollView>
               )}
@@ -285,8 +293,11 @@ export default function DocumentDetailScreen() {
             <AppButton
               label="Ver ruta asociada"
               onPress={() => {
+                if (navigatingRef.current) return;
+                navigatingRef.current = true;
+                setTimeout(() => { navigatingRef.current = false; }, 800);
                 if (doc.routeId) {
-                  router.push(`/route/${doc.routeId}` as any);
+                  router.navigate(`/route/${doc.routeId}` as any);
                 } else {
                   router.push('/(tabs)/routes' as any);
                 }
@@ -317,6 +328,18 @@ export default function DocumentDetailScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal visible={!!lightboxUrl} transparent animationType="fade" onRequestClose={() => setLightboxUrl(null)}>
+        <StatusBar hidden />
+        <View style={styles.lightboxOverlay}>
+          <TouchableOpacity style={styles.lightboxClose} onPress={() => setLightboxUrl(null)}>
+            <Text style={styles.lightboxCloseText}>✕</Text>
+          </TouchableOpacity>
+          {lightboxUrl && (
+            <Image source={{ uri: lightboxUrl }} style={styles.lightboxImage} resizeMode="contain" />
+          )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -530,5 +553,32 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
     color: Colors.orange.dark,
+  },
+  lightboxOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lightboxImage: {
+    width: '100%',
+    height: '100%',
+  },
+  lightboxClose: {
+    position: 'absolute',
+    top: 50,
+    right: 20,
+    zIndex: 10,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 20,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lightboxCloseText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: FontWeight.bold,
   },
 });

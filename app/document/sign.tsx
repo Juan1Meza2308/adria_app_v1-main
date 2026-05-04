@@ -83,6 +83,7 @@ export default function DocumentSignScreen() {
   const [paths, setPaths] = useState<string[]>([]);
   const [currentPath, setCurrentPath] = useState('');
   const [saving, setSaving] = useState(false);
+  const [scrollEnabled, setScrollEnabled] = useState(true);
   const [document, setDocument] = useState<TransportDocument | null>(null);
   const [loadingDoc, setLoadingDoc] = useState(true);
 
@@ -103,8 +104,11 @@ export default function DocumentSignScreen() {
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderGrant: (e) => {
+          setScrollEnabled(false);
           const { locationX, locationY } = e.nativeEvent;
           setCurrentPath(`M ${locationX.toFixed(1)},${locationY.toFixed(1)}`);
         },
@@ -115,10 +119,14 @@ export default function DocumentSignScreen() {
           );
         },
         onPanResponderRelease: () => {
+          setScrollEnabled(true);
           setCurrentPath((prev) => {
             if (prev) setPaths((p) => [...p, prev]);
             return '';
           });
+        },
+        onPanResponderTerminate: () => {
+          setScrollEnabled(true);
         },
       }),
     []
@@ -168,7 +176,7 @@ export default function DocumentSignScreen() {
         <Text style={styles.headerTitle}>Firmar Documento</Text>
       </SafeAreaView>
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.contentPad} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentPad} keyboardShouldPersistTaps="handled" scrollEnabled={scrollEnabled}>
         {loadingDoc ? (
           <View style={styles.loadingRow}>
             <ActivityIndicator color={Colors.orange.dark} />

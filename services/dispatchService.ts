@@ -36,8 +36,9 @@ function generateRouteNumber(): string {
 }
 
 export async function dispatchDocumentToRoute(doc_: TransportDocument): Promise<DispatchResult> {
-  // 1. Estado del documento
-  if (doc_.status !== 'signed') {
+  // 1. Estado del documento — acepta status 'signed' o presencia de signatureHash
+  const isSigned = doc_.status === 'signed' || !!doc_.signatureHash;
+  if (!isSigned) {
     throw new Error('El documento debe estar firmado antes de despacharlo.');
   }
 

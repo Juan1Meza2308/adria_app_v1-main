@@ -187,6 +187,14 @@ export async function calculateRoute(
     throw new Error('Coordenadas de origen o destino inválidas');
   }
 
+  // Cercalia solo cubre Europa (aprox. lat 34-72, lng -25 a 45)
+  const inEurope = (lat: number, lng: number) =>
+    lat >= 34 && lat <= 72 && lng >= -25 && lng <= 45;
+
+  if (!inEurope(origin.lat, origin.lng) || !inEurope(destination.lat, destination.lng)) {
+    throw new Error('Ruta fuera de cobertura. Cercalia solo calcula rutas dentro de Europa.');
+  }
+
   const o = toMercator(origin.lat, origin.lng);
   const d = toMercator(destination.lat, destination.lng);
 
@@ -239,7 +247,7 @@ export async function calculateRoute(
 
   const route = data?.cercalia?.route;
   if (!route) {
-    throw new Error('Respuesta Cercalia sin ruta (¿coordenadas inválidas?)');
+    throw new Error('No se encontró ruta entre los puntos indicados. Cercalia solo cubre rutas dentro de Europa.');
   }
 
   const distanceKm = parseFloat(route.dist) || 0;

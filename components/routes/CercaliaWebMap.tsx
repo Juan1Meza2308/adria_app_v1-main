@@ -14,8 +14,8 @@
  *  - Muestra las mismas restricciones viarias para camiones ADR (peso, altura, tunnel code).
  *  - Consistente con la web (mismo motor de rutas + mismo estilo visual).
  */
-import React, { useMemo, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator, Platform, TouchableOpacity } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { MapPin } from 'lucide-react-native';
 import { GeoPoint, RouteBounds } from '../../types/route';
@@ -150,7 +150,8 @@ function buildHtml(params: {
           }
         }
 
-        function drawRouteNow(geometryPoints) {
+        function drawRouteNow(geometryPoints, attempt) {
+          attempt = attempt || 0;
           try {
             if (state.routeFeature) { try { map.removeFeature(state.routeFeature); } catch (_) {} state.routeFeature = null; }
             if (!geometryPoints || geometryPoints.length < 2) return;
@@ -168,11 +169,16 @@ function buildHtml(params: {
             map.addFeature(state.routeFeature);
             post('route-drawn', { points: geometryPoints.length });
           } catch (e) {
-            post('error', { stage: 'drawRoute', msg: String(e && e.message || e) });
+            if (attempt < 5) {
+              setTimeout(function() { drawRouteNow(geometryPoints, attempt + 1); }, 400);
+            } else {
+              post('error', { stage: 'drawRoute', msg: String(e && e.message || e) });
+            }
           }
         }
 
-        function fitBoundsNow(b) {
+        function fitBoundsNow(b, attempt) {
+          attempt = attempt || 0;
           try {
             var G = gl();
             map.fitBounds([
@@ -180,7 +186,11 @@ function buildHtml(params: {
               new G.LonLat(b.maxLng, b.maxLat),
             ], { padding: 40 });
           } catch (e) {
-            post('error', { stage: 'fitBounds', msg: String(e && e.message || e) });
+            if (attempt < 5) {
+              setTimeout(function() { fitBoundsNow(b, attempt + 1); }, 400);
+            } else {
+              post('error', { stage: 'fitBounds', msg: String(e && e.message || e) });
+            }
           }
         }
 
@@ -240,10 +250,27 @@ function buildHtml(params: {
         try {
           if (typeof map.on === 'function') {
             map.on('load', fire);
+            map.on('loadend', fire);
+            map.on('style.load', fire);
           }
         } catch (e) { /* no-op */ }
-        // Safety net: algunos builds del SDK no emiten 'load'.
-        setTimeout(fire, 1500);
+
+        // Safety net: poll hasta que el mapa acepte operaciones (máx 8 s).
+        // Más robusto que un timer fijo: evita llamar onReady() antes de que
+        // el SDK haya terminado de inicializar capas y pueda aceptar features.
+        var pollAttempts = 0;
+        var readyPoll = setInterval(function() {
+          pollAttempts++;
+          try {
+            // isStyleLoaded / loaded son las señales fiables en MapLibre-compatible SDKs.
+            var ok = false;
+            if (typeof map.isStyleLoaded === 'function') ok = map.isStyleLoaded();
+            else if (typeof map.loaded === 'function') ok = map.loaded();
+            else if (typeof map.getZoom === 'function') { map.getZoom(); ok = true; }
+            if (ok) { clearInterval(readyPoll); fire(); }
+          } catch (e) { /* todavía no listo */ }
+          if (pollAttempts >= 80) { clearInterval(readyPoll); fire(); } // hard limit ~8 s
+        }, 100);
       }
 
       boot();
@@ -265,6 +292,8 @@ function computeBounds(points: GeoPoint[]): RouteBounds | null {
   };
 }
 
+const MAP_LOAD_TIMEOUT_MS = 20000;
+
 export default function CercaliaWebMap({
   origin,
   destination,
@@ -277,6 +306,10 @@ export default function CercaliaWebMap({
 }: Props) {
   const webRef = useRef<WebView>(null);
   const readyRef = useRef(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const initialBounds = useMemo(() => {
     return bounds ?? computeBounds([origin, destination, ...(waypoints ?? [])]);
@@ -305,6 +338,18 @@ export default function CercaliaWebMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // Reset ready state when reloadKey changes (retry)
+  useEffect(() => {
+    readyRef.current = false;
+    setMapReady(false);
+    setMapError(false);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      if (!readyRef.current) setMapError(true);
+    }, MAP_LOAD_TIMEOUT_MS);
+    return () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); };
+  }, [reloadKey]);
 
   const inject = (code: string) => {
     if (!readyRef.current || !webRef.current) return;
@@ -351,9 +396,12 @@ export default function CercaliaWebMap({
   const onMessage = (e: WebViewMessageEvent) => {
     try {
       const msg = JSON.parse(e.nativeEvent.data);
+
       if (msg.type === 'ready') {
         readyRef.current = true;
-        // Reenvía el estado actual tras el boot
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        setMapReady(true);
+        // Primera inyección: inmediata
         inject(`window.adriaMap && window.adriaMap.setWaypoints(${JSON.stringify(waypoints ?? [])});`);
         inject(`window.adriaMap && window.adriaMap.setRoute(${JSON.stringify(geometry ?? [])});`);
         if (driverPosition) {
@@ -362,6 +410,25 @@ export default function CercaliaWebMap({
         if (initialBounds) {
           inject(`window.adriaMap && window.adriaMap.fitBounds(${JSON.stringify(initialBounds)});`);
         }
+        // Segunda inyección diferida: recupera casos donde la primera llegó
+        // antes de que el SDK tuviera las capas listas para aceptar features.
+        setTimeout(() => {
+          if (!readyRef.current) return;
+          inject(`window.adriaMap && window.adriaMap.setRoute(${JSON.stringify(geometry ?? [])});`);
+          if (initialBounds) {
+            inject(`window.adriaMap && window.adriaMap.fitBounds(${JSON.stringify(initialBounds)});`);
+          }
+        }, 1200);
+      }
+
+      if (msg.type === 'error' && msg.payload?.stage === 'drawRoute') {
+        // El JS agotó sus reintentos internos; intentamos de nuevo desde RN.
+        setTimeout(() => {
+          inject(`window.adriaMap && window.adriaMap.setRoute(${JSON.stringify(geometry ?? [])});`);
+          if (initialBounds) {
+            inject(`window.adriaMap && window.adriaMap.fitBounds(${JSON.stringify(initialBounds)});`);
+          }
+        }, 600);
       }
     } catch {
       // ignore
@@ -380,6 +447,7 @@ export default function CercaliaWebMap({
   return (
     <View style={[styles.container, { height }]}>
       <WebView
+        key={reloadKey}
         ref={webRef}
         originWhitelist={['*']}
         source={{ html, baseUrl: 'https://maps.cercalia.com' }}
@@ -392,15 +460,36 @@ export default function CercaliaWebMap({
         setSupportMultipleWindows={false}
         scrollEnabled={false}
         overScrollMode="never"
-        startInLoadingState
-        renderLoading={() => (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator color={Colors.orange.dark} size="small" />
-          </View>
-        )}
       />
 
-      {isLoading && (
+      {/* Map SDK loading / error overlay — shown until 'ready' message arrives */}
+      {!mapReady && !mapError && (
+        <View style={styles.loadingOverlay}>
+          <View style={styles.loadingCard}>
+            <ActivityIndicator color={Colors.orange.dark} size="small" />
+            <Text style={styles.loadingText}>Cargando mapa...</Text>
+          </View>
+        </View>
+      )}
+
+      {mapError && (
+        <View style={styles.loadingOverlay}>
+          <View style={styles.errorCard}>
+            <MapPin color={Colors.text.tertiary} size={22} />
+            <Text style={styles.errorText}>No se pudo cargar el mapa</Text>
+            <TouchableOpacity
+              style={styles.retryBtn}
+              onPress={() => setReloadKey((k) => k + 1)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.retryText}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Cercalia route calculation overlay */}
+      {isLoading && mapReady && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingCard}>
             <ActivityIndicator color={Colors.orange.dark} size="small" />
@@ -409,7 +498,7 @@ export default function CercaliaWebMap({
         </View>
       )}
 
-      {!geometry && !isLoading && (
+      {!geometry && !isLoading && mapReady && (
         <View style={styles.noRouteBadge}>
           <Text style={styles.noRouteText}>Sin trazado — pulsa "Calcular ruta"</Text>
         </View>
@@ -455,6 +544,24 @@ const styles = StyleSheet.create({
     ...Shadow.sm,
   },
   loadingText: { fontSize: FontSize.sm, color: Colors.text.secondary, fontWeight: FontWeight.medium },
+  errorCard: {
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.background.white,
+    borderRadius: Radius.xl,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.lg,
+    ...Shadow.sm,
+  },
+  errorText: { fontSize: FontSize.sm, color: Colors.text.secondary, textAlign: 'center' },
+  retryBtn: {
+    marginTop: 4,
+    paddingHorizontal: Spacing.base,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.orange.dark,
+  },
+  retryText: { fontSize: FontSize.sm, color: '#fff', fontWeight: FontWeight.semibold },
   noRouteBadge: {
     position: 'absolute',
     bottom: Spacing.sm,

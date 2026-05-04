@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/route';
+import { TransportDocument } from '../types/document';
 import { db } from '../lib/firebase';
 import { collection, query, where, orderBy, limit, getDocs, doc, setDoc, updateDoc, getDoc, serverTimestamp } from '@react-native-firebase/firestore';
 import { calculateRoute } from '../services/cercaliaService';
@@ -24,7 +25,7 @@ interface RouteStore {
   updateRouteStatus: (routeId: string, status: RouteStatus) => Promise<void>;
   updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
   shareRoute: (routeId: string) => Promise<string>;
-  dispatchDocument: (documentId: string) => Promise<DispatchResult>;
+  dispatchDocument: (documentId: string, docOverride?: TransportDocument) => Promise<DispatchResult>;
   startRoute: (routeId: string) => Promise<void>;
   completeRoute: (routeId: string) => Promise<void>;
   cancelRoute: (routeId: string, reason?: string) => Promise<void>;
@@ -273,11 +274,16 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     }));
   },
 
-  dispatchDocument: async (documentId: string) => {
+  dispatchDocument: async (documentId: string, docOverride?: TransportDocument) => {
     const { user } = useAuthStore.getState();
     if (!user) throw new Error('No autenticado');
-    const { getDocumentById } = useDocumentStore.getState();
-    const docData = await getDocumentById(documentId);
+
+    // Usar el doc del store si se pasa (evita re-leer Firestore con datos cacheados)
+    let docData = docOverride ?? null;
+    if (!docData) {
+      const { getDocumentById } = useDocumentStore.getState();
+      docData = await getDocumentById(documentId);
+    }
     if (!docData) throw new Error('Documento no encontrado');
 
     const result = await dispatchDocumentToRoute(docData);
