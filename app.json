@@ -14,7 +14,8 @@
       "backgroundColor": "#E8630A"
     },
     "ios": {
-      "bundleIdentifier": "com.cooweb.adria",
+      "bundleIdentifier": "com.adria.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Se necesita acceso a tu ubicación para rastrear rutas en tiempo real.",

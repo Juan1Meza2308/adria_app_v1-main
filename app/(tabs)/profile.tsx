@@ -233,14 +233,6 @@ export default function ProfileScreen() {
               label="Mis documentos"
               sublabel="Licencia, ADR, CAP, seguro..."
               onPress={() => router.push('/profile/documents' as any)}
-            />
-            <MenuItem
-              icon={<Bell color={Colors.status.warning} size={18} />}
-              label="Alertas"
-              sublabel="Vencimientos y avisos"
-              badge={unreadAlerts > 0 ? `${unreadAlerts} nuevas` : undefined}
-              badgeVariant="warning"
-              onPress={() => router.push('/profile/alerts' as any)}
               isLast
             />
           </AppCard>
@@ -249,25 +241,6 @@ export default function ProfileScreen() {
         <View style={styles.menuSection}>
           <Text style={styles.sectionTitle}>Cuenta</Text>
           <AppCard padding={0} noBorder>
-            <MenuItem
-              icon={<User color={Colors.text.secondary} size={18} />}
-              label="Datos personales"
-              onPress={() => router.push('/profile/personal-info' as any)}
-            />
-            <MenuItem
-              icon={<Shield color={Colors.text.secondary} size={18} />}
-              label="Seguridad"
-              sublabel="Contraseña y acceso"
-              onPress={() => router.push('/profile/security' as any)}
-            />
-            {!driver?.companyId && (
-              <MenuItem
-                icon={<CreditCard color={Colors.text.secondary} size={18} />}
-                label="Suscripción"
-                sublabel="Gestiona tu plan"
-                onPress={() => router.push('/profile/subscription' as any)}
-              />
-            )}
             <MenuItem
               icon={<LogOut color={Colors.status.error} size={18} />}
               label="Cerrar sesión"
