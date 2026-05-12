@@ -14,14 +14,15 @@
       "backgroundColor": "#E8630A"
     },
     "ios": {
-      "bundleIdentifier": "com.adria.app",
+      "bundleIdentifier": "com.cooweb.adria",
+      "buildNumber": "2",
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Se necesita acceso a tu ubicación para rastrear rutas en tiempo real.",
-        "NSLocationAlwaysUsageDescription": "Se necesita acceso a tu ubicación en segundo plano para seguimiento continuo de ruta.",
-        "NSLocationWhenInUseUsageDescription": "Se necesita acceso a tu ubicación para mostrar tu posición en la ruta.",
-        "NSCameraUsageDescription": "Se necesita acceso a la cámara para validar la señalización ADR del vehículo.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Adria necesita tu ubicación para registrar el trayecto de tus rutas ADR. Por ejemplo, cuando inicias una ruta de mercancías peligrosas, la app guarda puntos de ruta cada 5 minutos para que puedas consultar el recorrido completado y compartirlo con tu despachador.",
+        "NSLocationAlwaysUsageDescription": "Adria necesita tu ubicación en segundo plano para continuar registrando el trayecto mientras conduces con la pantalla apagada. Por ejemplo, durante una ruta activa de mercancías peligrosas, la app registra tu posición aunque cambies a otra aplicación.",
+        "NSLocationWhenInUseUsageDescription": "Adria necesita tu ubicación para mostrar tu posición actual en el mapa de ruta. Por ejemplo, al iniciar una ruta ADR verás tu posición en tiempo real sobre el trazado del recorrido.",
+        "NSCameraUsageDescription": "Adria necesita acceso a la cámara para fotografiar los paneles de señalización ADR del vehículo y verificar que la señalización de mercancías peligrosas es correcta antes de iniciar la ruta.",
         "UIBackgroundModes": [
           "location",
           "fetch",
@@ -82,7 +83,8 @@
           "photosPermission": "Se necesita acceso a tus fotos para seleccionar documentos ADR."
         }
       ],
-      "expo-mail-composer"
+      "expo-mail-composer",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
