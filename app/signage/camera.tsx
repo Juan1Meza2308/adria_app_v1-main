@@ -103,10 +103,7 @@ export default function SignageCameraScreen() {
           Necesitamos acceso a tu cámara para validar la señalización ADR del vehículo.
         </Text>
         <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
-          <Text style={styles.permBtnText}>Conceder acceso</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.permCancelBtn} onPress={() => router.back()}>
-          <Text style={styles.permCancelText}>Cancelar</Text>
+          <Text style={styles.permBtnText}>Continuar</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );

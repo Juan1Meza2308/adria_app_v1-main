@@ -64,7 +64,7 @@ export default function ScanScreen() {
         </Text>
         {permission.canAskAgain ? (
           <TouchableOpacity style={styles.primaryBtn} onPress={requestPermission}>
-            <Text style={styles.primaryBtnText}>Conceder permiso</Text>
+            <Text style={styles.primaryBtnText}>Continuar</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -75,9 +75,6 @@ export default function ScanScreen() {
             <Text style={styles.primaryBtnText}>Abrir ajustes</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={() => router.back()} style={styles.secondaryBtn}>
-          <Text style={styles.secondaryBtnText}>Cancelar</Text>
-        </TouchableOpacity>
       </SafeAreaView>
     );
   }

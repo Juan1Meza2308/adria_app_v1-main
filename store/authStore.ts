@@ -15,6 +15,7 @@ interface AuthStore {
   initialize: () => () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   setLoading: (loading: boolean) => void;
   refreshProfile: () => Promise<void>;
 }
@@ -176,6 +177,31 @@ export const useAuthStore = create<AuthStore>((set) => ({
   signOut: async () => {
     await firebaseAuth.signOut();
     // onAuthStateChanged fires and clears state
+  },
+
+  deleteAccount: async () => {
+    const fbUser = firebaseAuth.currentUser;
+    if (!fbUser) throw new Error('No hay sesión activa');
+
+    const uid = fbUser.uid;
+
+    // Borrar documento de conductor
+    const driverSnap = await db
+      .collection('drivers')
+      .where('userId', '==', uid)
+      .limit(1)
+      .get();
+    if (!driverSnap.empty) {
+      await driverSnap.docs[0].ref.delete();
+    }
+
+    // Borrar documento de usuario
+    await db.collection('users').doc(uid).delete();
+
+    // Borrar cuenta de Firebase Auth — requiere sesión reciente
+    await fbUser.delete();
+
+    set({ user: null, profile: null, driver: null, isAuthenticated: false, isLoading: false });
   },
 
   setLoading: (loading) => set({ isLoading: loading }),

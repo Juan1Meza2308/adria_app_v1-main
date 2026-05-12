@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, CreditCard, Clock, CircleCheck as CheckCircle, TriangleAlert as AlertTriangle, Moon, Sun, Smartphone } from 'lucide-react-native';
+import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore, useActiveTheme, ThemeMode } from '../../store/uiStore';
 import AppCard from '../../components/ui/AppCard';
@@ -108,7 +108,7 @@ function ThemeSection() {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { profile, driver, signOut } = useAuthStore();
+  const { profile, driver, signOut, deleteAccount } = useAuthStore();
   const { getUnreadCount } = useAlertStore();
 
   const firstName = profile?.fullName?.split(' ')[0] ?? 'C';
@@ -143,6 +143,48 @@ export default function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Eliminar cuenta',
+      'Esta acción es permanente. Se borrarán todos tus datos, documentos y certificaciones. ¿Deseas continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar cuenta',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Confirmar eliminación',
+              'Se eliminará tu cuenta de forma irreversible. ¿Estás completamente seguro?',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Sí, eliminar',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await deleteAccount();
+                      router.replace('/(auth)/onboarding');
+                    } catch (e: any) {
+                      const isReauthNeeded =
+                        e?.code === 'auth/requires-recent-login';
+                      Alert.alert(
+                        'Error',
+                        isReauthNeeded
+                          ? 'Por seguridad, cierra sesión, vuelve a entrar y repite el proceso.'
+                          : 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
+                      );
+                    }
+                  },
+                },
+              ],
+            );
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -245,6 +287,12 @@ export default function ProfileScreen() {
               icon={<LogOut color={Colors.status.error} size={18} />}
               label="Cerrar sesión"
               onPress={handleSignOut}
+            />
+            <MenuItem
+              icon={<Trash2 color={Colors.status.error} size={18} />}
+              label="Eliminar cuenta"
+              sublabel="Borra todos tus datos permanentemente"
+              onPress={handleDeleteAccount}
               isLast
             />
           </AppCard>

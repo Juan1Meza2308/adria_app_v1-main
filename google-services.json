@@ -7,7 +7,7 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:872701690390:android:f953940978428bd1e8eb37",
+        "mobilesdk_app_id": "1:872701690390:android:4ea8214adc5729d7e8eb37",
         "android_client_info": {
           "package_name": "com.cooweb.adria"
         }
@@ -29,6 +29,13 @@
             {
               "client_id": "872701690390-hsu9bduqpnsi78hfnj9penmp4senoprh.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "872701690390-2klor1vjc9q0gm9d2ub2fhojrpotdonp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.cooweb.adriaapp"
+              }
             }
           ]
         }
