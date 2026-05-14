@@ -101,6 +101,7 @@ export default function NavigateScreen() {
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMap, setShowMap] = useState(false);
+  const [calcError, setCalcError] = useState<string | null>(null);
   const route = routes.find((r) => r.id === id);
 
   // Montar el WebView solo tras terminar la animación de entrada; destruirlo al salir
@@ -118,9 +119,17 @@ export default function NavigateScreen() {
     if (!route || route.cercaliaData) return;
     const { lat: oLat, lng: oLng } = route.origin.coordinates;
     const { lat: dLat, lng: dLng } = route.destination.coordinates;
-    if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || !Number.isFinite(dLat) || !Number.isFinite(dLng)) return;
-    if (!oLat || !oLng || !dLat || !dLng) return;
-    calculateCercaliaRoute(route.id).catch(() => {/* silencioso: ya hay fallback en detalle */});
+    if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || !Number.isFinite(dLat) || !Number.isFinite(dLng)) {
+      setCalcError('Esta ruta no tiene coordenadas válidas. Edítala desde la web para añadir origen y destino correctos.');
+      return;
+    }
+    if (!oLat || !oLng || !dLat || !dLng) {
+      setCalcError('Coordenadas de origen o destino no disponibles.');
+      return;
+    }
+    calculateCercaliaRoute(route.id).catch((e: any) => {
+      setCalcError(e?.message ?? 'No se pudo calcular la ruta. Comprueba tu conexión e inténtalo desde el detalle de ruta.');
+    });
   }, [route?.id]);
 
   const handleGenerateLink = useCallback(async () => {
@@ -264,6 +273,16 @@ export default function NavigateScreen() {
       <SafeAreaView style={styles.notFound}>
         <Text style={styles.notFoundText}>Ruta no encontrada</Text>
         <AppButton label="Volver" onPress={() => router.back()} />
+      </SafeAreaView>
+    );
+  }
+
+  if (calcError) {
+    return (
+      <SafeAreaView style={styles.notFound}>
+        <AlertTriangle color={Colors.status.warning} size={48} strokeWidth={1.5} />
+        <Text style={[styles.notFoundText, { textAlign: 'center', marginTop: 16 }]}>{calcError}</Text>
+        <AppButton label="Volver al detalle" onPress={() => router.back()} style={{ marginTop: 16 }} />
       </SafeAreaView>
     );
   }

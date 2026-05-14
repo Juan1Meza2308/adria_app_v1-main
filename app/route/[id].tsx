@@ -309,7 +309,7 @@ export default function RouteDetailScreen() {
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        {showMap ? (
+        {showMap && Number.isFinite(route.origin.coordinates?.lat) && Number.isFinite(route.destination.coordinates?.lat) ? (
           <RouteMapView
             origin={route.origin.coordinates}
             destination={route.destination.coordinates}
@@ -322,6 +322,13 @@ export default function RouteDetailScreen() {
             isLoading={isCalculating}
             height={260}
           />
+        ) : showMap && (!Number.isFinite(route.origin.coordinates?.lat) || !Number.isFinite(route.destination.coordinates?.lat)) ? (
+          <View style={[styles.mapPlaceholder, { height: 260 }]}>
+            <MapPin color={Colors.text.tertiary} size={28} strokeWidth={1.5} />
+            <Text style={{ color: Colors.text.tertiary, fontSize: FontSize.sm, marginTop: Spacing.sm, textAlign: 'center' }}>
+              Coordenadas no disponibles para esta ruta
+            </Text>
+          </View>
         ) : (
           <View style={[styles.mapPlaceholder, { height: 260 }]}>
             <ActivityIndicator color={Colors.orange.dark} size="small" />

@@ -227,8 +227,17 @@ export async function calculateRoute(
   const url = `${CERCALIA_URL}?${params.toString()}`;
   let response: Response;
   try {
-    response = await fetch(url, { method: 'GET' });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      response = await fetch(url, { method: 'GET', signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      throw new Error('La API de Cercalia tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.');
+    }
     throw new Error(`Error de red contactando Cercalia: ${e?.message ?? 'sin detalle'}`);
   }
 
