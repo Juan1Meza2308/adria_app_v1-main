@@ -37,6 +37,16 @@ export default function DigitizeCameraScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  // expo-camera `zoom` va de 0 a 1. En iPhones multi-lente:
+  //   - 0       → ultra wide (0.5×) — campo muy abierto, distorsiona documentos
+  //   - ~0.02   → wide principal (1×) — lente "normal", lo que esperamos por defecto
+  //   - ~0.1    → tele (2×) — útil para acercarse al documento
+  // Estos valores son aproximados; pueden variar entre modelos.
+  const ZOOM_LEVELS = Platform.OS === 'ios'
+    ? [{ label: '0.5×', value: 0 }, { label: '1×', value: 0.02 }, { label: '2×', value: 0.1 }]
+    : [{ label: '1×', value: 0 }, { label: '2×', value: 0.3 }];
+  const DEFAULT_ZOOM_IDX = Platform.OS === 'ios' ? 1 : 0; // 1× por defecto
+  const [zoomIdx, setZoomIdx] = useState(DEFAULT_ZOOM_IDX);
   const cameraRef = useRef<CameraView>(null);
 
   const { pages, addPage, removePage, setPages, reset } = useDigitizationDraft();
@@ -169,6 +179,7 @@ export default function DigitizeCameraScreen() {
         style={StyleSheet.absoluteFill}
         facing="back"
         enableTorch={torch}
+        zoom={ZOOM_LEVELS[zoomIdx].value}
       />
 
       <SafeAreaView style={styles.overlay} edges={['top']}>
@@ -203,6 +214,25 @@ export default function DigitizeCameraScreen() {
       </View>
 
       <SafeAreaView style={styles.bottomOverlay} edges={['bottom']}>
+        {/* Selector de lente / zoom estilo iOS */}
+        <View style={styles.zoomRow}>
+          {ZOOM_LEVELS.map((z, i) => {
+            const active = i === zoomIdx;
+            return (
+              <TouchableOpacity
+                key={z.label}
+                onPress={() => setZoomIdx(i)}
+                style={[styles.zoomChip, active && styles.zoomChipActive]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.zoomChipText, active && styles.zoomChipTextActive]}>
+                  {z.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         <View style={styles.hintBox}>
           <FileText color="rgba(255,255,255,0.9)" size={16} />
           <Text style={styles.hintText}>
@@ -314,6 +344,34 @@ const styles = StyleSheet.create({
   bottomLeft: { bottom: 0, left: 0, borderTopWidth: 0, borderRightWidth: 0, borderBottomLeftRadius: 10 },
   bottomRight: { bottom: 0, right: 0, borderTopWidth: 0, borderLeftWidth: 0, borderBottomRightRadius: 10 },
   bottomOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 10 },
+  zoomRow: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: Radius.full,
+    padding: 4,
+    gap: 4,
+    marginBottom: Spacing.sm,
+  },
+  zoomChip: {
+    minWidth: 44,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomChipActive: {
+    backgroundColor: Colors.orange.dark,
+  },
+  zoomChipText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+  },
+  zoomChipTextActive: {
+    color: '#fff',
+  },
   hintBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, marginHorizontal: Spacing.xl, marginBottom: Spacing.sm, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: Radius.lg, padding: Spacing.sm },
   hintText: { color: 'rgba(255,255,255,0.9)', fontSize: FontSize.sm, textAlign: 'center' },
 
