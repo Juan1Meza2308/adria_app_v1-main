@@ -95,7 +95,7 @@ async function fetchUserData(uid: string): Promise<{ profile: Profile; driver: D
       subscriptionPlan: d.subscriptionPlan ?? undefined,
       subscriptionStatus: d.subscriptionStatus ?? undefined,
       cancelAtPeriodEnd: d.cancelAtPeriodEnd ?? false,
-      subscriptionEnd: d.subscriptionExpiry ?? undefined,
+      subscriptionEnd: d.subscriptionEnd ?? undefined,
     };
   }
 
