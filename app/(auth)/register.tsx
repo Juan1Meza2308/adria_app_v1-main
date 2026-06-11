@@ -17,7 +17,7 @@ import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
-import { firebaseAuth, db } from '../../lib/firebase';
+import { firebaseAuth, db, cloudFunctions } from '../../lib/firebase';
 
 // Helper: serverTimestamp namespaced.
 const serverTs = () => firestoreDefault.FieldValue.serverTimestamp();
@@ -108,6 +108,19 @@ export default function RegisterScreen() {
         createdAt: serverTs(),
         updatedAt: serverTs(),
       });
+
+      // 4) Adoptar una ficha legacy (importada sin userId) que coincida por NIF,
+      //    para heredar su historial y plan en vez de empezar en vacío. La
+      //    Cloud Function detecta la ficha recién creada (vacía) y, si hay una
+      //    legacy con el mismo NIF, la adopta y retira la vacía. Best-effort.
+      try {
+        const nif = formData.licenseNumber.trim();
+        if (nif) {
+          await cloudFunctions.httpsCallable('claimLegacyEntity')({ nif });
+        }
+      } catch (claimErr) {
+        console.warn('[register] claimLegacyEntity falló (no bloqueante):', claimErr);
+      }
 
       // authStore detectará el login vía onAuthStateChanged y navegará solo.
       // El guard del layout (_layout.tsx) hará Redirect a (tabs).
