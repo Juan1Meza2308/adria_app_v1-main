@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone } from 'lucide-react-native';
+import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone, CreditCard } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
+import { useSubscription } from '../../hooks/useSubscription';
 import { useUIStore, useActiveTheme, ThemeMode } from '../../store/uiStore';
 import AppCard from '../../components/ui/AppCard';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -110,6 +111,21 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { profile, driver, signOut, deleteAccount } = useAuthStore();
   const { getUnreadCount } = useAlertStore();
+  const { plan, planName, isActive } = useSubscription();
+
+  // Estado del plan para mostrarlo de forma clara en el perfil.
+  const isPaidPlan = plan !== 'free';
+  const planBadge: { text: string; variant: 'success' | 'warning' | 'info' } =
+    !isPaidPlan
+      ? { text: 'Gratis', variant: 'info' }
+      : isActive
+        ? { text: 'Activo', variant: 'success' }
+        : { text: 'Inactivo', variant: 'warning' };
+  const planSublabel = !isPaidPlan
+    ? 'Plan gratuito · toca para ver planes'
+    : isActive
+      ? 'Plan activo'
+      : 'Plan inactivo · revisa tu suscripción';
 
   const firstName = profile?.fullName?.split(' ')[0] ?? 'C';
   const unreadAlerts = getUnreadCount();
@@ -275,6 +291,21 @@ export default function ProfileScreen() {
               label="Mis documentos"
               sublabel="Licencia, ADR, CAP, seguro..."
               onPress={() => router.push('/profile/documents' as any)}
+              isLast
+            />
+          </AppCard>
+        </View>
+
+        <View style={styles.menuSection}>
+          <Text style={styles.sectionTitle}>Suscripción</Text>
+          <AppCard padding={0} noBorder>
+            <MenuItem
+              icon={<CreditCard color={Colors.orange.dark} size={18} />}
+              label={planName}
+              sublabel={planSublabel}
+              badge={planBadge.text}
+              badgeVariant={planBadge.variant}
+              onPress={() => router.push('/profile/subscription' as any)}
               isLast
             />
           </AppCard>
