@@ -10,11 +10,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight } from 'lucide-react-native';
+import { FileText, Map, Camera, Bell, Navigation, TriangleAlert as AlertTriangle, Clock, CircleCheck as CheckCircle, TrendingUp, Shield, ChevronRight, Tags } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useDocumentStore } from '../../store/documentStore';
 import { useRouteStore } from '../../store/routeStore';
 import { useAlertStore } from '../../store/alertStore';
+import { useSignageDraftStore } from '../../store/signageDraftStore';
+import { useLabelsDraftStore } from '../../store/labelsDraftStore';
 import StatCard from '../../components/ui/StatCard';
 import OfflineBanner from '../../components/ui/OfflineBanner';
 import AlertBanner from '../../components/ui/AlertBanner';
@@ -43,6 +45,12 @@ const QUICK_ACTIONS = [
     icon: <Shield color={Colors.status.success} size={22} strokeWidth={2} />,
     label: 'Validar señal.',
     bg: Colors.status.successBg,
+  },
+  {
+    id: 'labels',
+    icon: <Tags color={Colors.orange.dark} size={22} strokeWidth={2} />,
+    label: 'Etiquetas',
+    bg: Colors.background.peach,
   },
 ];
 
@@ -179,10 +187,11 @@ export default function DashboardScreen() {
                   onPress={() => {
                     if (action.id === 'signage') {
                       const active = getActiveRoute();
-                      if (active) {
-                        router.push({ pathname: '/signage/camera', params: { routeId: active.id, position: 'rear' } });
-                      } else if (routes.length > 0) {
-                        router.push({ pathname: '/signage/camera', params: { routeId: routes[0].id, position: 'rear' } });
+                      const targetRoute = active ?? (routes.length > 0 ? routes[0] : null);
+                      if (targetRoute) {
+                        // Reinicia el borrador de fotos y entra al flujo de 4 fotos.
+                        useSignageDraftStore.getState().reset();
+                        router.push({ pathname: '/signage/camera', params: { routeId: targetRoute.id } });
                       } else {
                         Alert.alert('Sin rutas', 'Necesitas una ruta activa para validar señalización.');
                       }
@@ -191,6 +200,10 @@ export default function DashboardScreen() {
                     } else if (action.id === 'scan') {
                       // escaneo_ia siempre está disponible (no requiere plan)
                       router.push('/document/digitize' as any);
+                    } else if (action.id === 'labels') {
+                      // Etiquetas / señales adhesivas: libre, como 'scan'
+                      useLabelsDraftStore.getState().reset();
+                      router.push('/labels/camera' as any);
                     }
                   }}
                 >

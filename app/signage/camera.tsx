@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -6,14 +6,17 @@ import {
   TouchableOpacity,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
-import { ChevronLeft, Camera, RotateCcw, Zap, ZapOff } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ChevronLeft, Camera, RotateCcw, Zap, ZapOff, Images, Check } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
-import { SignagePosition } from '../../types/signage';
+import { SignagePosition, SIGNAGE_POSITIONS } from '../../types/signage';
+import { useSignageDraftStore } from '../../store/signageDraftStore';
 
 const POSITION_LABELS: Record<SignagePosition, string> = {
   front: 'Panel frontal',
@@ -22,23 +25,42 @@ const POSITION_LABELS: Record<SignagePosition, string> = {
   right_side: 'Lateral derecho',
 };
 
+const POSITION_SHORT: Record<SignagePosition, string> = {
+  front: 'Delantera',
+  left_side: 'Lateral izq.',
+  right_side: 'Lateral der.',
+  rear: 'Trasera',
+};
+
 const POSITION_HINTS: Record<SignagePosition, string> = {
-  front: 'Apunta al panel naranja frontal del vehículo. No deben verse rombos.',
-  rear: 'Captura el panel trasero completo con el número de peligro, número ONU y rombo(s).',
-  left_side: 'Captura el lateral izquierdo completo con panel naranja y rombos (solo cisternas).',
-  right_side: 'Captura el lateral derecho completo con panel naranja y rombos (solo cisternas).',
+  front: 'Apunta al panel naranja frontal del vehículo.',
+  rear: 'Captura el panel trasero con número de peligro, número ONU y rombo(s).',
+  left_side: 'Captura el lateral izquierdo completo con panel y rombos.',
+  right_side: 'Captura el lateral derecho completo con panel y rombos.',
 };
 
 export default function SignageCameraScreen() {
   const router = useRouter();
-  const { routeId, position } = useLocalSearchParams<{ routeId: string; position: SignagePosition }>();
+  const { routeId } = useLocalSearchParams<{ routeId: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>('back');
   const [torch, setTorch] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [active, setActive] = useState<SignagePosition>('front');
   const cameraRef = useRef<CameraView>(null);
 
-  const currentPosition: SignagePosition = (position as SignagePosition) ?? 'rear';
+  const { photos, setRoute, setPhoto, count } = useSignageDraftStore();
+  const total = count();
+
+  useEffect(() => {
+    if (routeId) setRoute(routeId);
+  }, [routeId, setRoute]);
+
+  // Avanza a la siguiente posición sin foto (si la hay).
+  const advance = (just: SignagePosition) => {
+    const next = SIGNAGE_POSITIONS.find((p) => p !== just && !photos[p]);
+    if (next) setActive(next);
+  };
 
   const handleCapture = async () => {
     if (!cameraRef.current || capturing) return;
@@ -50,18 +72,64 @@ export default function SignageCameraScreen() {
         exif: false,
       });
       if (!photo?.base64) throw new Error('No se pudo capturar la imagen');
-      router.push({
-        pathname: '/signage/result',
-        params: {
-          routeId,
-          position: currentPosition,
-          imageBase64: photo.base64,
-        },
-      });
+      setPhoto(active, photo.base64);
+      advance(active);
     } catch {
+      Alert.alert('Error', 'No se pudo capturar la imagen.');
+    } finally {
       setCapturing(false);
     }
   };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.8,
+        base64: true,
+      });
+      if (!result.canceled && result.assets[0]?.base64) {
+        setPhoto(active, result.assets[0].base64);
+        advance(active);
+      }
+    } catch {
+      Alert.alert('Error', 'No se pudo cargar la imagen de la galería.');
+    }
+  };
+
+  const handleAnalyze = () => {
+    if (total < 4) return;
+    router.push({ pathname: '/signage/result', params: { routeId } });
+  };
+
+  const PositionSelector = () => (
+    <View style={styles.slotRow}>
+      {SIGNAGE_POSITIONS.map((p) => {
+        const done = !!photos[p];
+        const isActive = p === active;
+        return (
+          <TouchableOpacity
+            key={p}
+            style={[styles.slot, isActive && styles.slotActive, done && styles.slotDone]}
+            onPress={() => setActive(p)}
+            activeOpacity={0.8}
+          >
+            {done ? (
+              <Check color="#fff" size={14} strokeWidth={3} />
+            ) : (
+              <Text style={[styles.slotNum, isActive && styles.slotNumActive]}>
+                {SIGNAGE_POSITIONS.indexOf(p) + 1}
+              </Text>
+            )}
+            <Text style={[styles.slotLabel, isActive && styles.slotLabelActive]}>
+              {POSITION_SHORT[p]}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
 
   if (Platform.OS === 'web') {
     return (
@@ -124,7 +192,8 @@ export default function SignageCameraScreen() {
             <ChevronLeft color="#fff" size={24} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>{POSITION_LABELS[currentPosition]}</Text>
+            <Text style={styles.headerTitle}>{POSITION_LABELS[active]}</Text>
+            <Text style={styles.headerSub}>Fotos: {total}/4</Text>
           </View>
           <TouchableOpacity onPress={() => setTorch(!torch)} style={styles.iconBtn}>
             {torch ? (
@@ -134,6 +203,7 @@ export default function SignageCameraScreen() {
             )}
           </TouchableOpacity>
         </View>
+        <PositionSelector />
       </SafeAreaView>
 
       <View style={styles.frameContainer} pointerEvents="none">
@@ -143,21 +213,22 @@ export default function SignageCameraScreen() {
           <View style={[styles.frameCorner, styles.bottomLeft]} />
           <View style={[styles.frameCorner, styles.bottomRight]} />
         </View>
-        <Text style={styles.frameLabel}>{POSITION_LABELS[currentPosition]}</Text>
+        <Text style={styles.frameLabel}>{POSITION_LABELS[active]}</Text>
       </View>
 
       <SafeAreaView style={styles.bottomOverlay} edges={['bottom']}>
         <View style={styles.hintBox}>
-          <Text style={styles.hintText}>{POSITION_HINTS[currentPosition]}</Text>
+          <Text style={styles.hintText}>{POSITION_HINTS[active]}</Text>
         </View>
 
         <View style={styles.controls}>
           <TouchableOpacity
-            style={styles.flipBtn}
-            onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
+            style={styles.sideBtn}
+            onPress={handlePickFromGallery}
             activeOpacity={0.8}
           >
-            <RotateCcw color="#fff" size={22} strokeWidth={2} />
+            <Images color="#fff" size={22} strokeWidth={2} />
+            <Text style={styles.sideBtnText}>Galería</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -173,8 +244,26 @@ export default function SignageCameraScreen() {
             )}
           </TouchableOpacity>
 
-          <View style={styles.flipBtn} />
+          <TouchableOpacity
+            style={styles.sideBtn}
+            onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
+            activeOpacity={0.8}
+          >
+            <RotateCcw color="#fff" size={22} strokeWidth={2} />
+            <Text style={styles.sideBtnText}>Girar</Text>
+          </TouchableOpacity>
         </View>
+
+        <TouchableOpacity
+          style={[styles.analyzeBtn, total < 4 && styles.analyzeBtnDisabled]}
+          onPress={handleAnalyze}
+          activeOpacity={0.85}
+          disabled={total < 4}
+        >
+          <Text style={styles.analyzeBtnText}>
+            {total < 4 ? `Captura las 4 fotos (${total}/4)` : 'Analizar señalización'}
+          </Text>
+        </TouchableOpacity>
       </SafeAreaView>
     </View>
   );
@@ -223,6 +312,53 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: FontSize.base,
     fontWeight: FontWeight.bold,
+    color: '#fff',
+  },
+  headerSub: {
+    fontSize: FontSize.xs,
+    color: 'rgba(255,255,255,0.7)',
+  },
+  slotRow: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.base,
+    paddingBottom: Spacing.sm,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  slot: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.lg,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  slotActive: {
+    borderColor: Colors.orange.base,
+    backgroundColor: 'rgba(255,145,71,0.25)',
+  },
+  slotDone: {
+    backgroundColor: 'rgba(52,199,89,0.35)',
+  },
+  slotNum: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    width: 14,
+    height: 14,
+    textAlign: 'center',
+  },
+  slotNumActive: {
+    color: '#fff',
+  },
+  slotLabel: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 10,
+    fontWeight: FontWeight.semibold,
+  },
+  slotLabelActive: {
     color: '#fff',
   },
   frameContainer: {
@@ -309,17 +445,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing['2xl'],
-    paddingBottom: Spacing.xl,
     paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
-  flipBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  sideBtn: {
+    width: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    gap: 3,
+  },
+  sideBtnText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: FontWeight.semibold,
   },
   captureBtn: {
     width: 72,
@@ -339,6 +478,20 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 27,
     backgroundColor: '#fff',
+  },
+  analyzeBtn: {
+    backgroundColor: Colors.orange.dark,
+    paddingVertical: Spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  analyzeBtnDisabled: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  analyzeBtnText: {
+    color: '#fff',
+    fontWeight: FontWeight.bold,
+    fontSize: FontSize.base,
   },
   webFallback: {
     flex: 1,
@@ -395,13 +548,6 @@ const styles = StyleSheet.create({
   permBtnText: {
     color: '#fff',
     fontWeight: FontWeight.bold,
-    fontSize: FontSize.base,
-  },
-  permCancelBtn: {
-    paddingVertical: Spacing.sm,
-  },
-  permCancelText: {
-    color: Colors.text.secondary,
     fontSize: FontSize.base,
   },
 });

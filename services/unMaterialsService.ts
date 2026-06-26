@@ -11,6 +11,7 @@ export interface UNMaterialRaw {
   unNumber: string;
   nameEs: string;
   class: string;
+  classificationCode?: string;
   packingGroup: string | null;
   labels: string[];
 }
@@ -21,6 +22,20 @@ export interface UNMaterial {
   class: string;      // clase ADR, e.g. "3", "2.1", "6.1"
   packingGroup: string | null; // "I", "II", "III" or null
   labels: string[];
+  isMarinePollutant: boolean; // autodetectado (override manual en el formulario)
+}
+
+/**
+ * Autodetección de "contaminante del mar" (REQ-1). Se infiere del código de
+ * clasificación (M6/M7) o del nombre. SIEMPRE editable en el formulario.
+ */
+export function detectMarinePollutant(raw: {
+  classificationCode?: string;
+  nameEs?: string;
+}): boolean {
+  const code = (raw.classificationCode ?? '').toUpperCase();
+  if (code === 'M6' || code === 'M7') return true;
+  return (raw.nameEs ?? '').toUpperCase().includes('MEDIO AMBIENTE');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -42,6 +57,7 @@ function toMaterial(raw: UNMaterialRaw): UNMaterial {
     class: resolveClass(raw),
     packingGroup: raw.packingGroup,
     labels: raw.labels ?? [],
+    isMarinePollutant: detectMarinePollutant(raw),
   };
 }
 
