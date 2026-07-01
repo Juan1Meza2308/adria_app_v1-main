@@ -14,6 +14,7 @@ import {
   Crown,
   Sparkles,
   CheckCircle2,
+  Star,
   Globe,
 } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
@@ -33,7 +34,9 @@ export default function SubscriptionScreen() {
   const router = useRouter();
   const { plan: currentPlan, planName, cancelAtPeriodEnd, subscriptionEnd } = useSubscription();
 
-  const visiblePlans = [PLANS.copiloto_pro, PLANS.copiloto_basico, PLANS.free];
+  // Solo los planes para conductores de la APP: Copiloto PRO y Copiloto Básico.
+  // No se muestran planes de Platform (Logistics/empresa) ni el plan gratuito.
+  const visiblePlans = [PLANS.copiloto_pro, PLANS.copiloto_basico];
 
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -113,18 +116,58 @@ export default function SubscriptionScreen() {
                 {plan.priceYearly === 0 ? 'Gratis' : `${plan.priceYearly} €/año`}
               </Text>
 
-              <View style={styles.featureList}>
-                {plan.featureLabels.slice(0, 4).map((label, idx) => (
-                  <View key={idx} style={styles.featureRow}>
-                    <CheckCircle2 color={Colors.status.success} size={15} />
-                    <Text style={styles.featureText}>{label}</Text>
-                  </View>
-                ))}
-                {plan.featureLabels.length > 4 && (
-                  <Text style={styles.featureExtra}>
-                    + {plan.featureLabels.length - 4} funciones más
+              {plan.inheritedCount != null && (
+                <View style={styles.proHighlight}>
+                  <Star color={Colors.orange.dark} size={14} fill={Colors.orange.dark} />
+                  <Text style={styles.proHighlightText}>
+                    Todo lo del Básico +{' '}
+                    {plan.featureLabels.length - plan.inheritedCount} funciones con IA
                   </Text>
-                )}
+                </View>
+              )}
+
+              <View style={styles.featureList}>
+                {plan.featureLabels.map((label, idx) => {
+                  const isExclusive =
+                    plan.inheritedCount != null && idx >= plan.inheritedCount;
+                  const showExclusiveHeader =
+                    plan.inheritedCount != null && idx === plan.inheritedCount;
+                  return (
+                    <React.Fragment key={idx}>
+                      {showExclusiveHeader && (
+                        <View style={styles.exclusiveHeader}>
+                          <Star
+                            color={Colors.orange.dark}
+                            size={13}
+                            fill={Colors.orange.dark}
+                          />
+                          <Text style={styles.exclusiveHeaderText}>
+                            Exclusivo {plan.name}
+                          </Text>
+                        </View>
+                      )}
+                      <View style={styles.featureRow}>
+                        {isExclusive ? (
+                          <Star
+                            color={Colors.orange.dark}
+                            size={15}
+                            fill={Colors.orange.dark}
+                          />
+                        ) : (
+                          <CheckCircle2 color={Colors.status.success} size={15} />
+                        )}
+                        <Text
+                          style={[
+                            styles.featureText,
+                            isExclusive && styles.featureTextExclusive,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </View>
+                    </React.Fragment>
+                  );
+                })}
               </View>
             </View>
           );
@@ -283,15 +326,40 @@ const styles = StyleSheet.create({
     color: Colors.text.secondary,
     flex: 1,
   },
-  featureExtra: {
-    fontSize: FontSize.xs,
-    color: Colors.text.tertiary,
+  featureTextExclusive: {
+    color: Colors.text.primary,
     fontWeight: FontWeight.semibold,
-    textTransform: 'uppercase',
+  },
+  proHighlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    backgroundColor: '#FFF0E0',
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+  },
+  proHighlightText: {
+    flex: 1,
+    fontSize: FontSize.sm,
+    color: Colors.orange.dark,
+    fontWeight: FontWeight.semibold,
+  },
+  exclusiveHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
     marginTop: Spacing.xs,
-    paddingTop: Spacing.xs,
+    paddingTop: Spacing.sm,
     borderTopWidth: 1,
     borderTopColor: Colors.ui.divider,
+  },
+  exclusiveHeaderText: {
+    fontSize: FontSize.xs,
+    color: Colors.orange.dark,
+    fontWeight: FontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   footer: {
     fontSize: FontSize.sm,
