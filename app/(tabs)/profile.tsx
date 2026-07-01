@@ -108,7 +108,7 @@ function ThemeSection() {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { profile, driver, signOut, deleteAccount } = useAuthStore();
+  const { user, profile, driver, signOut, deleteAccount } = useAuthStore();
   const { getUnreadCount } = useAlertStore();
 
   const firstName = profile?.fullName?.split(' ')[0] ?? 'C';
@@ -220,7 +220,7 @@ export default function ProfileScreen() {
           <View style={styles.contactRow}>
             <View style={styles.contactItem}>
               <Mail color={Colors.text.tertiary} size={14} />
-              <Text style={styles.contactText} numberOfLines={1}>carlos@empresa.com</Text>
+              <Text style={styles.contactText} numberOfLines={1}>{user?.email ?? '—'}</Text>
             </View>
             <View style={styles.contactItem}>
               <Phone color={Colors.text.tertiary} size={14} />
