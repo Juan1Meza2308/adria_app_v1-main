@@ -9,18 +9,29 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, CircleCheck, TriangleAlert, Circle as XCircle, Shield, RefreshCw, Camera, ChevronDown, ChevronUp } from 'lucide-react-native';
+import {
+  ChevronLeft,
+  CircleCheck,
+  TriangleAlert,
+  Circle as XCircle,
+  RefreshCw,
+  Camera,
+} from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
-import { analyzeAndSaveSignage } from '../../services/signageService';
-import { useRouteStore } from '../../store/routeStore';
-import { useAuthStore } from '../../store/authStore';
 import {
-  GeminiSignageResponse,
-  SignageIssue,
+  analyzeSignagePhoto,
+  buildExpectedSignage,
+  statusFromScore,
+} from '../../services/signageService';
+import { useRouteStore } from '../../store/routeStore';
+import { useSignageDraftStore } from '../../store/signageDraftStore';
+import {
   SignagePosition,
-  ValidationResult,
+  SignagePhotoOutcome,
+  SIGNAGE_POSITIONS,
 } from '../../types/signage';
+import { SignageStatus } from '../../types/route';
 
 const POSITION_LABELS: Record<SignagePosition, string> = {
   front: 'Frontal',
@@ -29,43 +40,29 @@ const POSITION_LABELS: Record<SignagePosition, string> = {
   right_side: 'Lateral derecho',
 };
 
-const SEVERITY_LABELS = {
-  critical: 'Crítico',
-  major: 'Mayor',
-  minor: 'Menor',
+const PANEL_TYPE_LABELS: Record<string, string> = {
+  numbered: 'Panel numerado',
+  plain: 'Panel naranja liso',
+  none: 'Sin panel',
 };
 
-const SEVERITY_COLORS = {
-  critical: Colors.status.error,
-  major: Colors.status.warning,
-  minor: Colors.status.info,
-};
-
-const SEVERITY_BG = {
-  critical: Colors.status.errorBg,
-  major: Colors.status.warningBg,
-  minor: Colors.status.infoBg,
-};
-
-function ResultConfig(result: ValidationResult) {
-  if (result === 'passed') {
+function statusConfig(status: SignageStatus) {
+  if (status === 'compliant') {
     return {
       color: Colors.status.success,
       bg: Colors.status.successBg,
       border: Colors.status.successBorder,
       icon: <CircleCheck color={Colors.status.success} size={40} strokeWidth={1.5} />,
       label: 'Conforme',
-      signageStatus: 'compliant' as const,
     };
   }
-  if (result === 'warning') {
+  if (status === 'warning') {
     return {
       color: Colors.status.warning,
       bg: Colors.status.warningBg,
       border: Colors.status.warningBorder,
       icon: <TriangleAlert color={Colors.status.warning} size={40} strokeWidth={1.5} />,
       label: 'Advertencia',
-      signageStatus: 'warning' as const,
     };
   }
   return {
@@ -74,134 +71,96 @@ function ResultConfig(result: ValidationResult) {
     border: Colors.status.errorBorder,
     icon: <XCircle color={Colors.status.error} size={40} strokeWidth={1.5} />,
     label: 'No conforme',
-    signageStatus: 'non_compliant' as const,
   };
-}
-
-function IssueRow({ issue }: { issue: SignageIssue }) {
-  return (
-    <View style={[styles.issueRow, { backgroundColor: SEVERITY_BG[issue.severity] }]}>
-      <View style={[styles.severityBadge, { backgroundColor: SEVERITY_COLORS[issue.severity] }]}>
-        <Text style={styles.severityText}>{SEVERITY_LABELS[issue.severity]}</Text>
-      </View>
-      <View style={styles.issueContent}>
-        <Text style={styles.issuePosition}>{POSITION_LABELS[issue.position]}</Text>
-        <Text style={styles.issueDesc}>{issue.description}</Text>
-      </View>
-    </View>
-  );
-}
-
-function PositionsPanel({ positions }: { positions: GeminiSignageResponse['positions_analyzed'] }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={styles.positionsCard}>
-      <TouchableOpacity style={styles.positionsHeader} onPress={() => setOpen(!open)} activeOpacity={0.8}>
-        <Shield color={Colors.orange.dark} size={18} />
-        <Text style={styles.positionsTitle}>Posiciones analizadas</Text>
-        {open ? (
-          <ChevronUp color={Colors.text.tertiary} size={18} />
-        ) : (
-          <ChevronDown color={Colors.text.tertiary} size={18} />
-        )}
-      </TouchableOpacity>
-      {open && (
-        <View style={styles.positionsList}>
-          {positions.map((p, i) => (
-            <View key={i} style={styles.positionRow}>
-              <View style={[
-                styles.positionDot,
-                { backgroundColor: p.compliant ? Colors.status.success : p.detected ? Colors.status.warning : Colors.status.neutral }
-              ]} />
-              <View style={styles.positionInfo}>
-                <Text style={styles.positionLabel}>{POSITION_LABELS[p.position as SignagePosition]}</Text>
-                {p.issues.length > 0 && (
-                  <Text style={styles.positionIssues}>{p.issues.join(' · ')}</Text>
-                )}
-              </View>
-              <Text style={[
-                styles.positionStatus,
-                { color: p.compliant ? Colors.status.success : p.detected ? Colors.status.warning : Colors.status.neutral }
-              ]}>
-                {p.compliant ? 'OK' : p.detected ? 'Revisar' : 'No detectado'}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
-  );
 }
 
 export default function SignageResultScreen() {
   const router = useRouter();
-  const { routeId, position, imageBase64 } = useLocalSearchParams<{
-    routeId: string;
-    position: SignagePosition;
-    imageBase64: string;
-  }>();
+  const { routeId } = useLocalSearchParams<{ routeId: string }>();
   const { updateSignageResult } = useRouteStore();
-  const { user } = useAuthStore();
+  const { photos, reset } = useSignageDraftStore();
 
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<GeminiSignageResponse | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  const currentPosition: SignagePosition = (position as SignagePosition) ?? 'rear';
+  const [outcomes, setOutcomes] = useState<SignagePhotoOutcome[]>([]);
+  const [avgScore, setAvgScore] = useState(0);
 
   useEffect(() => {
     run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const run = async () => {
     setLoading(true);
     setError(null);
-    setSaved(false);
+    setProgress(0);
+    setOutcomes([]);
+
+    const captured = SIGNAGE_POSITIONS.filter((p) => !!photos[p]);
+    if (captured.length === 0) {
+      setError('No hay fotos para analizar. Vuelve a capturarlas.');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const geminiResult = await analyzeAndSaveSignage(
-        imageBase64,
-        currentPosition,
-        routeId ?? '',
-        user?.id ?? ''
-      );
-      setResult(geminiResult);
+      const expected = await buildExpectedSignage(routeId ?? '');
+      const collected: SignagePhotoOutcome[] = [];
+      let done = 0;
+      for (const position of captured) {
+        const base64 = photos[position]!;
+        const result = await analyzeSignagePhoto(base64, position, expected);
+        collected.push({ position, result });
+        done += 1;
+        setProgress(done);
+      }
+
+      const scores = collected.map((o) => o.result.complianceScore ?? 0);
+      const avg = scores.length
+        ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+        : 0;
+
+      setOutcomes(collected);
+      setAvgScore(avg);
 
       if (routeId) {
-        const cfg = ResultConfig(geminiResult.result);
-        updateSignageResult(routeId, cfg.signageStatus, geminiResult.score);
-        setSaved(true);
+        updateSignageResult(routeId, statusFromScore(avg), avg);
       }
     } catch (e: any) {
-      setError(e?.message ?? 'Error al analizar la imagen');
+      setError(e?.message ?? 'Error al analizar las imágenes');
     } finally {
       setLoading(false);
     }
   };
 
   const handleRetake = () => {
-    router.replace({
-      pathname: '/signage/camera',
-      params: { routeId, position: currentPosition },
-    });
+    reset();
+    router.replace({ pathname: '/signage/camera', params: { routeId } });
   };
 
-  const handleNextPosition = () => {
-    const order: SignagePosition[] = ['front', 'rear', 'left_side', 'right_side'];
-    const idx = order.indexOf(currentPosition);
-    const next = order[idx + 1];
-    if (next) {
-      router.replace({
-        pathname: '/signage/camera',
-        params: { routeId, position: next },
-      });
-    } else {
-      router.back();
-      router.back();
-    }
+  const handleFinish = () => {
+    reset();
+    router.back();
   };
 
-  const cfg = result ? ResultConfig(result.result) : null;
+  const status = statusFromScore(avgScore);
+  const cfg = statusConfig(status);
+
+  // Irregularidades fusionadas con su posición
+  const mergedIrregularities = outcomes.flatMap((o) =>
+    (o.result.irregularities ?? []).map((text) => ({
+      position: o.position,
+      text,
+    })),
+  );
+  const recommendations = Array.from(
+    new Set(
+      outcomes
+        .map((o) => o.result.recommendations?.trim())
+        .filter((r): r is string => !!r),
+    ),
+  );
 
   return (
     <View style={styles.root}>
@@ -218,9 +177,9 @@ export default function SignageResultScreen() {
         {loading && (
           <View style={styles.loadingBlock}>
             <ActivityIndicator color={Colors.orange.dark} size="large" />
-            <Text style={styles.loadingTitle}>Analizando con IA...</Text>
+            <Text style={styles.loadingTitle}>Analizando con IA… ({progress}/4)</Text>
             <Text style={styles.loadingSub}>
-              Gemini está verificando el cumplimiento ADR 5.3.{'\n'}Esto puede tardar unos segundos.
+              Gemini está verificando el cumplimiento ADR 5.3 de cada foto.{'\n'}Esto puede tardar unos segundos.
             </Text>
           </View>
         )}
@@ -236,73 +195,88 @@ export default function SignageResultScreen() {
             </TouchableOpacity>
             <TouchableOpacity style={styles.retakeBtn} onPress={handleRetake} activeOpacity={0.85}>
               <Camera color={Colors.orange.dark} size={16} />
-              <Text style={styles.retakeBtnText}>Nueva foto</Text>
+              <Text style={styles.retakeBtnText}>Nuevas fotos</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {!loading && result && cfg && (
+        {!loading && !error && outcomes.length > 0 && (
           <>
             <View style={[styles.scoreCard, { backgroundColor: cfg.bg, borderColor: cfg.border }]}>
               {cfg.icon}
               <Text style={[styles.scoreLabel, { color: cfg.color }]}>{cfg.label}</Text>
-              <Text style={[styles.scoreNumber, { color: cfg.color }]}>{result.score}</Text>
-              <Text style={[styles.scoreUnit, { color: cfg.color }]}>/ 100</Text>
-              {result.adr_class_detected && (
-                <View style={[styles.adrBadge, { borderColor: cfg.color }]}>
-                  <Text style={[styles.adrBadgeText, { color: cfg.color }]}>
-                    Clase ADR {result.adr_class_detected}
-                    {result.un_number_detected ? ` · UN ${result.un_number_detected}` : ''}
-                  </Text>
-                </View>
-              )}
+              <Text style={[styles.scoreNumber, { color: cfg.color }]}>{avgScore}</Text>
+              <Text style={[styles.scoreUnit, { color: cfg.color }]}>/ 100 · promedio de {outcomes.length} fotos</Text>
             </View>
 
-            <View style={styles.summaryCard}>
-              <Text style={styles.summaryTitle}>Resumen</Text>
-              <Text style={styles.summaryText}>{result.summary}</Text>
-              <View style={styles.metaRow}>
-                <View style={styles.metaPill}>
-                  <Text style={styles.metaPillLabel}>Posición</Text>
-                  <Text style={styles.metaPillValue}>{POSITION_LABELS[currentPosition]}</Text>
-                </View>
-                <View style={styles.metaPill}>
-                  <Text style={styles.metaPillLabel}>Vehículo</Text>
-                  <Text style={styles.metaPillValue}>
-                    {result.vehicle_type === 'cisterna' ? 'Cisterna' : 'Carga general'}
-                  </Text>
-                </View>
+            {recommendations.length > 0 && (
+              <View style={styles.summaryCard}>
+                <Text style={styles.summaryTitle}>Recomendaciones</Text>
+                {recommendations.map((r, i) => (
+                  <Text key={i} style={styles.summaryText}>• {r}</Text>
+                ))}
               </View>
-            </View>
+            )}
 
-            {result.issues.length > 0 && (
+            {mergedIrregularities.length > 0 && (
               <View style={styles.issuesCard}>
                 <Text style={styles.issuesTitle}>
-                  Irregularidades detectadas ({result.issues.length})
+                  Irregularidades detectadas ({mergedIrregularities.length})
                 </Text>
                 <View style={styles.issuesList}>
-                  {result.issues.map((issue, i) => (
-                    <IssueRow key={i} issue={issue} />
+                  {mergedIrregularities.map((it, i) => (
+                    <View key={i} style={styles.issueRow}>
+                      <View style={styles.issueBadge}>
+                        <Text style={styles.issueBadgeText}>{POSITION_LABELS[it.position]}</Text>
+                      </View>
+                      <Text style={styles.issueDesc}>{it.text}</Text>
+                    </View>
                   ))}
                 </View>
               </View>
             )}
 
-            {result.positions_analyzed.length > 0 && (
-              <PositionsPanel positions={result.positions_analyzed} />
-            )}
+            {/* Detalle por foto */}
+            <View style={styles.byPhotoBlock}>
+              <Text style={styles.byPhotoTitle}>Detalle por foto</Text>
+              {outcomes.map((o) => {
+                const s = statusFromScore(o.result.complianceScore ?? 0);
+                const c = statusConfig(s);
+                return (
+                  <View key={o.position} style={styles.photoCard}>
+                    <View style={styles.photoHeader}>
+                      <Text style={styles.photoPosition}>{POSITION_LABELS[o.position]}</Text>
+                      <View style={[styles.photoScorePill, { backgroundColor: c.bg }]}>
+                        <Text style={[styles.photoScoreText, { color: c.color }]}>
+                          {o.result.complianceScore}/100
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.photoMeta}>
+                      {PANEL_TYPE_LABELS[o.result.detectedPanelType] ?? o.result.detectedPanelType}
+                      {o.result.detectedPlate ? ` · Matrícula ${o.result.detectedPlate}` : ''}
+                    </Text>
+                    {o.result.detectedLabels.length > 0 && (
+                      <View style={styles.chipsRow}>
+                        {o.result.detectedLabels.map((l, i) => (
+                          <View key={i} style={styles.chip}>
+                            <Text style={styles.chipText}>{l}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
 
             <View style={styles.actions}>
               <TouchableOpacity style={styles.retakeActionBtn} onPress={handleRetake} activeOpacity={0.85}>
                 <Camera color={Colors.orange.dark} size={16} />
-                <Text style={styles.retakeActionText}>Repetir foto</Text>
+                <Text style={styles.retakeActionText}>Repetir fotos</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.nextBtn} onPress={handleNextPosition} activeOpacity={0.85}>
-                <Text style={styles.nextBtnText}>
-                  {['front', 'rear', 'left_side'].includes(currentPosition)
-                    ? 'Siguiente posición'
-                    : 'Finalizar validación'}
-                </Text>
+              <TouchableOpacity style={styles.nextBtn} onPress={handleFinish} activeOpacity={0.85}>
+                <Text style={styles.nextBtnText}>Finalizar</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -313,10 +287,7 @@ export default function SignageResultScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Colors.background.cream,
-  },
+  root: { flex: 1, backgroundColor: Colors.background.cream },
   safeHeader: {
     backgroundColor: Colors.background.cream,
     borderBottomWidth: 1,
@@ -330,9 +301,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     gap: Spacing.sm,
   },
-  backBtn: {
-    padding: Spacing.xs,
-  },
+  backBtn: { padding: Spacing.xs },
   headerTitle: {
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
@@ -345,280 +314,80 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing['4xl'],
     gap: Spacing.md,
   },
-  loadingBlock: {
-    alignItems: 'center',
-    paddingVertical: Spacing['4xl'],
-    gap: Spacing.base,
-  },
-  loadingTitle: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  loadingSub: {
-    fontSize: FontSize.base,
-    color: Colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  errorBlock: {
-    alignItems: 'center',
-    paddingVertical: Spacing['4xl'],
-    gap: Spacing.base,
-  },
-  errorTitle: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  errorSub: {
-    fontSize: FontSize.base,
-    color: Colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
+  loadingBlock: { alignItems: 'center', paddingVertical: Spacing['4xl'], gap: Spacing.base },
+  loadingTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  loadingSub: { fontSize: FontSize.base, color: Colors.text.secondary, textAlign: 'center', lineHeight: 22 },
+  errorBlock: { alignItems: 'center', paddingVertical: Spacing['4xl'], gap: Spacing.base },
+  errorTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  errorSub: { fontSize: FontSize.base, color: Colors.text.secondary, textAlign: 'center', lineHeight: 22 },
   retryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.status.error,
-    borderRadius: Radius.xl,
-    paddingHorizontal: Spacing['2xl'],
-    paddingVertical: Spacing.md,
-    marginTop: Spacing.sm,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    backgroundColor: Colors.status.error, borderRadius: Radius.xl,
+    paddingHorizontal: Spacing['2xl'], paddingVertical: Spacing.md, marginTop: Spacing.sm,
   },
-  retryBtnText: {
-    color: '#fff',
-    fontWeight: FontWeight.bold,
-    fontSize: FontSize.base,
-  },
+  retryBtnText: { color: '#fff', fontWeight: FontWeight.bold, fontSize: FontSize.base },
   retakeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    borderRadius: Radius.xl,
-    paddingHorizontal: Spacing['2xl'],
-    paddingVertical: Spacing.md,
-    borderWidth: 1.5,
-    borderColor: Colors.orange.dark,
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    borderRadius: Radius.xl, paddingHorizontal: Spacing['2xl'], paddingVertical: Spacing.md,
+    borderWidth: 1.5, borderColor: Colors.orange.dark,
   },
-  retakeBtnText: {
-    color: Colors.orange.dark,
-    fontWeight: FontWeight.bold,
-    fontSize: FontSize.base,
-  },
+  retakeBtnText: { color: Colors.orange.dark, fontWeight: FontWeight.bold, fontSize: FontSize.base },
   scoreCard: {
-    borderRadius: Radius.xl,
-    borderWidth: 1.5,
-    padding: Spacing.xl,
-    alignItems: 'center',
-    gap: Spacing.sm,
+    borderRadius: Radius.xl, borderWidth: 1.5, padding: Spacing.xl,
+    alignItems: 'center', gap: Spacing.sm,
   },
-  scoreLabel: {
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    marginTop: Spacing.xs,
-  },
-  scoreNumber: {
-    fontSize: 56,
-    fontWeight: FontWeight.bold,
-    lineHeight: 64,
-  },
-  scoreUnit: {
-    fontSize: FontSize.lg,
-    fontWeight: FontWeight.medium,
-    opacity: 0.7,
-    marginTop: -Spacing.sm,
-  },
-  adrBadge: {
-    borderWidth: 1.5,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.base,
-    paddingVertical: 4,
-    marginTop: Spacing.xs,
-  },
-  adrBadgeText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-  },
+  scoreLabel: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, marginTop: Spacing.xs },
+  scoreNumber: { fontSize: 56, fontWeight: FontWeight.bold, lineHeight: 64 },
+  scoreUnit: { fontSize: FontSize.sm, fontWeight: FontWeight.medium, opacity: 0.8 },
   summaryCard: {
-    backgroundColor: Colors.ui.cardBg,
-    borderRadius: Radius.xl,
-    padding: Spacing.base,
-    gap: Spacing.sm,
-    ...Shadow.sm,
+    backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl,
+    padding: Spacing.base, gap: Spacing.xs, ...Shadow.sm,
   },
-  summaryTitle: {
-    fontSize: FontSize.base,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  summaryText: {
-    fontSize: FontSize.base,
-    color: Colors.text.secondary,
-    lineHeight: 22,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    marginTop: Spacing.xs,
-  },
-  metaPill: {
-    flex: 1,
-    backgroundColor: Colors.background.beige,
-    borderRadius: Radius.lg,
-    padding: Spacing.sm,
-    gap: 2,
-  },
-  metaPillLabel: {
-    fontSize: FontSize.xs,
-    color: Colors.text.tertiary,
-    fontWeight: FontWeight.medium,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  metaPillValue: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.primary,
-  },
+  summaryTitle: { fontSize: FontSize.base, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  summaryText: { fontSize: FontSize.base, color: Colors.text.secondary, lineHeight: 22 },
   issuesCard: {
-    backgroundColor: Colors.ui.cardBg,
-    borderRadius: Radius.xl,
-    padding: Spacing.base,
-    gap: Spacing.sm,
-    ...Shadow.sm,
+    backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl,
+    padding: Spacing.base, gap: Spacing.sm, ...Shadow.sm,
   },
-  issuesTitle: {
-    fontSize: FontSize.base,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  issuesList: {
-    gap: Spacing.sm,
-  },
+  issuesTitle: { fontSize: FontSize.base, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  issuesList: { gap: Spacing.sm },
   issueRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-    borderRadius: Radius.lg,
-    padding: Spacing.sm,
-    alignItems: 'flex-start',
+    flexDirection: 'row', gap: Spacing.sm, borderRadius: Radius.lg,
+    padding: Spacing.sm, alignItems: 'flex-start', backgroundColor: Colors.status.warningBg,
   },
-  severityBadge: {
-    borderRadius: Radius.sm,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    flexShrink: 0,
-    marginTop: 2,
+  issueBadge: {
+    borderRadius: Radius.sm, paddingHorizontal: 6, paddingVertical: 2,
+    flexShrink: 0, marginTop: 2, backgroundColor: Colors.status.warning,
   },
-  severityText: {
-    color: '#fff',
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.bold,
+  issueBadgeText: { color: '#fff', fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  issueDesc: { flex: 1, fontSize: FontSize.sm, color: Colors.text.primary, lineHeight: 18 },
+  byPhotoBlock: { gap: Spacing.sm },
+  byPhotoTitle: { fontSize: FontSize.base, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  photoCard: {
+    backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl,
+    padding: Spacing.base, gap: Spacing.xs, ...Shadow.sm,
   },
-  issueContent: {
-    flex: 1,
-    gap: 2,
+  photoHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  photoPosition: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  photoScorePill: { borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 2 },
+  photoScoreText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  photoMeta: { fontSize: FontSize.xs, color: Colors.text.tertiary },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  chip: {
+    backgroundColor: Colors.background.beige, borderRadius: Radius.full,
+    paddingHorizontal: Spacing.sm, paddingVertical: 2,
   },
-  issuePosition: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  issueDesc: {
-    fontSize: FontSize.sm,
-    color: Colors.text.primary,
-    lineHeight: 18,
-  },
-  positionsCard: {
-    backgroundColor: Colors.ui.cardBg,
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-    ...Shadow.sm,
-  },
-  positionsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.base,
-  },
-  positionsTitle: {
-    flex: 1,
-    fontSize: FontSize.base,
-    fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
-  },
-  positionsList: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.border.light,
-    paddingHorizontal: Spacing.base,
-    paddingBottom: Spacing.sm,
-  },
-  positionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border.light,
-  },
-  positionDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    flexShrink: 0,
-  },
-  positionInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  positionLabel: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.text.primary,
-  },
-  positionIssues: {
-    fontSize: FontSize.xs,
-    color: Colors.text.tertiary,
-    lineHeight: 16,
-  },
-  positionStatus: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.bold,
-    flexShrink: 0,
-  },
-  actions: {
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
-  },
+  chipText: { fontSize: FontSize.xs, color: Colors.text.secondary, fontWeight: FontWeight.semibold },
+  actions: { gap: Spacing.sm, marginTop: Spacing.sm },
   retakeActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    borderRadius: Radius.xl,
-    paddingVertical: Spacing.md,
-    borderWidth: 1.5,
-    borderColor: Colors.orange.dark,
-    backgroundColor: Colors.background.peach,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
+    borderRadius: Radius.xl, paddingVertical: Spacing.md, borderWidth: 1.5,
+    borderColor: Colors.orange.dark, backgroundColor: Colors.background.peach,
   },
-  retakeActionText: {
-    color: Colors.orange.dark,
-    fontWeight: FontWeight.bold,
-    fontSize: FontSize.base,
-  },
+  retakeActionText: { color: Colors.orange.dark, fontWeight: FontWeight.bold, fontSize: FontSize.base },
   nextBtn: {
-    backgroundColor: Colors.orange.dark,
-    borderRadius: Radius.xl,
-    paddingVertical: Spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: Colors.orange.dark, borderRadius: Radius.xl,
+    paddingVertical: Spacing.md, alignItems: 'center', justifyContent: 'center',
   },
-  nextBtnText: {
-    color: '#fff',
-    fontWeight: FontWeight.bold,
-    fontSize: FontSize.base,
-  },
+  nextBtnText: { color: '#fff', fontWeight: FontWeight.bold, fontSize: FontSize.base },
 });

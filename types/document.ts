@@ -34,6 +34,10 @@ export interface DangerousGood {
   flashPoint?: number;
   segregationGroup?: string;
   emsCode?: string;
+  // Clasificación ADR adicional (REQ-1/2): contaminante del mar y cantidad limitada
+  isMarinePollutant?: boolean;
+  isLimitedQuantity?: boolean;
+  limitedQuantity?: string;
   validationStatus?: 'pending' | 'valid' | 'invalid';
   validationNotes?: string;
 }

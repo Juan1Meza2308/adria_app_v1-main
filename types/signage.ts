@@ -1,44 +1,41 @@
 export type SignagePosition = 'front' | 'rear' | 'left_side' | 'right_side';
-export type VehicleType = 'cisterna' | 'carga_general';
-export type ValidationResult = 'passed' | 'warning' | 'failed';
+export type SignagePanelType = 'numbered' | 'plain' | 'none';
 
-export interface SignageIssue {
-  position: SignagePosition;
-  description: string;
-  severity: 'critical' | 'major' | 'minor';
+// Orden de captura (delantera, 2 laterales, trasera)
+export const SIGNAGE_POSITIONS: SignagePosition[] = [
+  'front',
+  'left_side',
+  'right_side',
+  'rear',
+];
+
+/**
+ * Señalización esperada del vehículo, derivada de las mercancías de la ruta.
+ * Es uno de los campos requeridos por el Cloud Function `analyzeSignagePhoto`.
+ */
+export interface ExpectedSignage {
+  unNumbers: string[];
+  classes: string[];
+  isCisterna: boolean;
 }
 
-export interface PositionAnalysis {
-  position: SignagePosition;
-  detected: boolean;
-  compliant: boolean;
-  issues: string[];
+/**
+ * Respuesta REAL del Cloud Function `analyzeSignagePhoto` (una por foto).
+ * Debe coincidir con `GeminiPhotoResult` del backend
+ * (functions/src/signage/analyzeSignagePhoto.ts).
+ */
+export interface GeminiPhotoResult {
+  detectedPlate: string | null;
+  detectedPanelNumbers: string[];
+  detectedLabels: string[];
+  detectedPanelType: SignagePanelType;
+  complianceScore: number;
+  irregularities: string[];
+  recommendations: string;
 }
 
-export interface GeminiSignageResponse {
-  score: number;
-  result: ValidationResult;
-  vehicle_type: VehicleType;
-  positions_analyzed: PositionAnalysis[];
-  issues: SignageIssue[];
-  summary: string;
-  adr_class_detected?: string;
-  un_number_detected?: string;
-}
-
-export interface SignageValidation {
-  id: string;
-  route_id: string;
-  driver_id: string;
+/** Resultado de una posición concreta, para la pantalla de resultado agregado. */
+export interface SignagePhotoOutcome {
   position: SignagePosition;
-  image_base64?: string;
-  score: number;
-  result: ValidationResult;
-  vehicle_type: VehicleType;
-  positions_analyzed: PositionAnalysis[];
-  issues: SignageIssue[];
-  summary: string;
-  adr_class_detected?: string;
-  un_number_detected?: string;
-  created_at: string;
+  result: GeminiPhotoResult;
 }
