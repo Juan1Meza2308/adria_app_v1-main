@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
 import { View, StyleSheet, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LayoutDashboard, FileText, Map, User } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
@@ -15,6 +16,7 @@ function TabIcon({ icon, color, focused }: { icon: React.ReactNode; color: strin
 
 export default function TabsLayout() {
   const { isAuthenticated, profile } = useAuthStore();
+  const insets = useSafeAreaInsets();
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/login" />;
@@ -37,7 +39,16 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: Colors.orange.dark,
         tabBarInactiveTintColor: Colors.text.tertiary,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            // Reservar el alto de la barra de navegación del sistema para que
+            // los tabs (y el contenido de las pantallas) no queden tapados.
+            // iOS ya contemplaba su home indicator con los 82/24 fijos.
+            height: (Platform.OS === 'ios' ? 82 : 62) + insets.bottom,
+            paddingBottom: (Platform.OS === 'ios' ? 24 : 8) + insets.bottom,
+          },
+        ],
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarItemStyle: styles.tabBarItem,
       }}
@@ -103,9 +114,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.ui.tabBar,
     borderTopWidth: 1,
     borderTopColor: Colors.ui.tabBarBorder,
-    height: Platform.OS === 'ios' ? 82 : 62,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.06,
