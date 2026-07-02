@@ -25,6 +25,12 @@ export interface PlanConfig {
   priceYearly: number;
   features: SubscriptionFeature[];
   featureLabels: string[];
+  /**
+   * Nº de beneficios iniciales que se heredan de un plan inferior.
+   * Los `featureLabels` a partir de este índice se muestran como exclusivos.
+   * (p. ej. Copiloto PRO hereda los 4 del Básico y añade los exclusivos).
+   */
+  inheritedCount?: number;
   stripePriceId?: string;
   isPopular?: boolean;
 }
@@ -63,13 +69,10 @@ export const PLANS: Record<SubscriptionPlan, PlanConfig> = {
       'escaneo_ia',
     ],
     featureLabels: [
-      'Crear documento ADR (manual)',
-      'Ver y consultar documentos',
-      'Archivo histórico de documentos',
-      'Validación automática ADR 5.4.1',
-      'Exportar documentos PDF',
-      'Cálculo de rutas ADR',
-      'Digitalización de documentos con IA',
+      'Optimización de rutas ADR',
+      'Navegación segura',
+      'Restricciones ADR',
+      'Información del trayecto',
     ],
     stripePriceId: STRIPE_PRICE_IDS.copiloto_basico,
   },
@@ -91,17 +94,19 @@ export const PLANS: Record<SubscriptionPlan, PlanConfig> = {
       'analisis_senalizacion',
     ],
     featureLabels: [
-      'Crear documento ADR (manual)',
-      'Ver y consultar documentos',
-      'Archivo histórico de documentos',
-      'Validación automática ADR 5.4.1',
-      'Exportar documentos PDF',
-      'Cálculo de rutas ADR',
-      'Escaneo de documentos con IA',
-      'Check visual del vehículo (IA)',
-      'Checklist equipamiento ADR 8.1.5',
-      'Análisis señalización ADR (IA)',
+      // Heredados de Copiloto Básico (4)
+      'Optimización de rutas ADR',
+      'Navegación segura',
+      'Restricciones ADR',
+      'Información del trayecto',
+      // Exclusivos Copiloto PRO (5)
+      'Digitalización de documentos',
+      'Validación visual mediante IA',
+      'Verificación de señalización ADR',
+      'Gestión documental del transporte',
+      'Funcionalidades avanzadas para el conductor',
     ],
+    inheritedCount: 4,
     stripePriceId: STRIPE_PRICE_IDS.copiloto_pro,
     isPopular: true,
   },

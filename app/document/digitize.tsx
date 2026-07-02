@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import {
   ChevronLeft,
   Camera,
@@ -30,6 +31,35 @@ import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import { useDigitizationDraft } from '../../store/digitizationDraftStore';
 
 const MAX_PAGES = 10;
+
+// Ancho máximo al que se reescala cada página antes de enviarla. 2000px es
+// suficiente para el OCR de la IA y reduce mucho el peso: así varias páginas
+// (hasta 4+) caben en una sola llamada callable, cuyo límite es ~10 MB. Sin
+// esto, 4 fotos a resolución completa pueden superar el límite y hacer que la
+// extracción falle o pierda páginas (BUG-APP-03).
+const MAX_IMAGE_WIDTH = 2000;
+
+/**
+ * Reescala y comprime una imagen (por URI) a JPEG y devuelve su base64.
+ * Si la manipulación falla, cae al base64 original recibido para no romper la
+ * captura. Devuelve null si no hay ninguna imagen utilizable.
+ */
+async function compressToBase64(
+  uri: string,
+  fallbackB64?: string | null,
+): Promise<string | null> {
+  try {
+    const result = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ resize: { width: MAX_IMAGE_WIDTH } }],
+      { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    return result.base64 ?? fallbackB64 ?? null;
+  } catch (e) {
+    console.warn('[digitize] compresión falló, se usa la imagen original:', e);
+    return fallbackB64 ?? null;
+  }
+}
 
 export default function DigitizeCameraScreen() {
   const router = useRouter();
@@ -64,16 +94,18 @@ export default function DigitizeCameraScreen() {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: false,
         quality: 0.8,
-        base64: true,
         allowsMultipleSelection: true,
         selectionLimit: MAX_PAGES - pages.length,
       });
 
       if (!result.canceled && result.assets.length > 0) {
-        const newPages = result.assets
-          .map((a) => a.base64)
-          .filter((b): b is string => !!b);
-        newPages.forEach((b) => addPage(b));
+        // Comprimimos cada página antes de guardarla para no exceder el límite
+        // de payload del callable cuando el conductor sube varias hojas.
+        for (const asset of result.assets) {
+          if (!asset.uri) continue;
+          const b64 = await compressToBase64(asset.uri, asset.base64);
+          if (b64) addPage(b64);
+        }
       }
     } catch {
       Alert.alert('Error', 'No se pudo cargar la imagen de la galería');
@@ -90,12 +122,16 @@ export default function DigitizeCameraScreen() {
     try {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
-        base64: true,
         exif: false,
       });
-      if (!photo?.base64) throw new Error('La cámara devolvió una imagen vacía.');
+      if (!photo?.uri) throw new Error('La cámara devolvió una imagen vacía.');
 
-      addPage(photo.base64);
+      // Reescalamos/comprimimos antes de guardar para que varias páginas
+      // quepan en una sola llamada de extracción (límite ~10 MB).
+      const b64 = await compressToBase64(photo.uri);
+      if (!b64) throw new Error('No se pudo procesar la imagen capturada.');
+
+      addPage(b64);
     } catch (err: any) {
       console.error('[digitize] capture error:', err);
       Alert.alert(

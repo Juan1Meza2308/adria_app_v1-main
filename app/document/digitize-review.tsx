@@ -52,6 +52,10 @@ interface ExtractedGood {
   unit: string;
   numberOfPackages?: number;
   packagingType?: string;
+  // Clasificación ADR adicional (REQ-1/2)
+  isMarinePollutant?: boolean;
+  isLimitedQuantity?: boolean;
+  limitedQuantity?: string;
 }
 
 interface ExtractedData {
@@ -300,6 +304,7 @@ export default function DigitizeReviewScreen() {
                 quantity: 1,
                 unit: 'kg',
                 numberOfPackages: 1,
+                isMarinePollutant: material.isMarinePollutant,
               },
             ],
           }
@@ -361,6 +366,9 @@ export default function DigitizeReviewScreen() {
         unit: g.unit,
         numberOfPackages: g.numberOfPackages,
         packagingType: g.packagingType,
+        isMarinePollutant: g.isMarinePollutant ?? false,
+        isLimitedQuantity: g.isLimitedQuantity ?? false,
+        limitedQuantity: g.limitedQuantity,
       }));
 
       await createDocument(
@@ -690,6 +698,40 @@ export default function DigitizeReviewScreen() {
                             />
                           </View>
                         </View>
+                        <View style={styles.flagsRow}>
+                          <TouchableOpacity
+                            style={styles.flagToggle}
+                            onPress={() =>
+                              updateGood(idx, { isMarinePollutant: !g.isMarinePollutant })
+                            }
+                            activeOpacity={0.7}
+                          >
+                            <View style={[styles.checkbox, g.isMarinePollutant && styles.checkboxOn]}>
+                              {g.isMarinePollutant ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                            </View>
+                            <Text style={styles.flagLabel}>Contaminante del mar</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.flagToggle}
+                            onPress={() =>
+                              updateGood(idx, { isLimitedQuantity: !g.isLimitedQuantity })
+                            }
+                            activeOpacity={0.7}
+                          >
+                            <View style={[styles.checkbox, g.isLimitedQuantity && styles.checkboxOn]}>
+                              {g.isLimitedQuantity ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                            </View>
+                            <Text style={styles.flagLabel}>Cantidad limitada (LQ)</Text>
+                          </TouchableOpacity>
+                        </View>
+                        {g.isLimitedQuantity ? (
+                          <FormField
+                            label="Detalle LQ (opcional)"
+                            value={g.limitedQuantity ?? ''}
+                            onChangeText={(v) => updateGood(idx, { limitedQuantity: v })}
+                            placeholder="Ej: LQ 5 kg / embalaje"
+                          />
+                        ) : null}
                       </View>
                     );
                   })
@@ -927,6 +969,21 @@ const styles = StyleSheet.create({
 
   row: { flexDirection: 'row', gap: Spacing.sm },
   col: { flex: 1 },
+  flagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md, marginTop: Spacing.xs },
+  flagToggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: Radius.sm,
+    borderWidth: 1.5,
+    borderColor: Colors.border.default,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  checkboxOn: { backgroundColor: Colors.orange.dark, borderColor: Colors.orange.dark },
+  checkboxMark: { color: '#fff', fontSize: 13, fontWeight: FontWeight.bold, lineHeight: 16 },
+  flagLabel: { fontSize: FontSize.sm, color: Colors.text.primary, fontWeight: FontWeight.medium },
 
   emptyGoods: {
     alignItems: 'center',

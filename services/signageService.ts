@@ -1,87 +1,72 @@
 import { cloudFunctions } from '../lib/firebase';
-import { db } from '../lib/firebase';
-import { doc, updateDoc, serverTimestamp } from '@react-native-firebase/firestore';
-import { GeminiSignageResponse, SignagePosition, SignageValidation } from '../types/signage';
+import {
+  ExpectedSignage,
+  GeminiPhotoResult,
+  SignagePosition,
+} from '../types/signage';
 import { SignageStatus } from '../types/route';
+import { useRouteStore } from '../store/routeStore';
+import { useDocumentStore } from '../store/documentStore';
 
 const analyzeSignagePhotoFn = cloudFunctions.httpsCallable('analyzeSignagePhoto');
 
 /**
- * Mapea el resultado textual de Gemini a nuestro enum `SignageStatus`.
- * - compliant: score ≥ 80 y result == "ok"
- * - warning: score entre 50-79 o result == "warning"
- * - non_compliant: score < 50 o result == "fail"
+ * Mapea el `complianceScore` (0-100) del backend a nuestro enum `SignageStatus`.
+ * - compliant: ≥ 80
+ * - warning: 50-79
+ * - non_compliant: < 50
  */
-function mapResultToStatus(result: string | undefined, score: number | undefined): SignageStatus {
-  const s = score ?? 0;
-  if (s >= 80 && (!result || result === 'ok' || result === 'passed' || result === 'compliant')) return 'compliant';
-  if (s < 50 || result === 'fail' || result === 'failed' || result === 'non_compliant') return 'non_compliant';
+export function statusFromScore(score: number): SignageStatus {
+  if (score >= 80) return 'compliant';
+  if (score < 50) return 'non_compliant';
   return 'warning';
 }
 
 /**
- * Vincula el resultado de una validación con la ruta (persistido en Firestore).
- * Llamar justo después de que el Cloud Function devuelve el `validationId`.
+ * Construye la señalización esperada a partir de las mercancías del documento
+ * asociado a la ruta. Si la ruta no tiene documento/mercancías devuelve arrays
+ * vacíos (el backend lo tolera).
  */
-export async function linkValidationToRoute(
+export async function buildExpectedSignage(
   routeId: string,
-  validationId: string,
-  score: number,
-  status: SignageStatus,
-): Promise<void> {
-  const ref = doc(db, 'routes', routeId);
-  await updateDoc(ref, {
-    signageValidationId: validationId,
-    signageStatus: status,
-    signageScore: score,
-    updatedAt: serverTimestamp(),
-  });
+): Promise<ExpectedSignage> {
+  const empty: ExpectedSignage = { unNumbers: [], classes: [], isCisterna: false };
+  if (!routeId) return empty;
+  try {
+    const route = await useRouteStore.getState().getRouteById(routeId);
+    if (!route?.documentId) return empty;
+    const docData = await useDocumentStore
+      .getState()
+      .getDocumentById(route.documentId);
+    const goods = docData?.dangerousGoods ?? [];
+    const unNumbers = Array.from(
+      new Set(goods.map((g) => g.unNumber).filter(Boolean)),
+    );
+    const classes = Array.from(
+      new Set(goods.map((g) => g.class).filter(Boolean)),
+    );
+    return { unNumbers, classes, isCisterna: false };
+  } catch (e) {
+    console.warn('[signageService] buildExpectedSignage falló:', e);
+    return empty;
+  }
 }
 
 /**
- * Analyze ADR signage photo via Cloud Function (Gemini proxy).
- * Also saves the result to Firestore signageValidations collection.
- * Returns the Gemini result plus the Firestore validationId.
+ * Analiza una foto de señalización vía Cloud Function (proxy Gemini).
+ * Envía exactamente lo que exige el backend: {imageBase64, mimeType, position,
+ * expectedSignage}. Devuelve el `GeminiPhotoResult` de esa foto.
  */
-export async function analyzeAndSaveSignage(
+export async function analyzeSignagePhoto(
   base64Image: string,
   position: SignagePosition,
-  routeId: string,
-  driverId: string
-): Promise<GeminiSignageResponse & { validationId: string }> {
+  expectedSignage: ExpectedSignage,
+): Promise<GeminiPhotoResult> {
   const result = await analyzeSignagePhotoFn({
     imageBase64: base64Image,
+    mimeType: 'image/jpeg',
     position,
-    routeId,
-    driverId,
+    expectedSignage,
   });
-  const data = result.data as GeminiSignageResponse & { validationId: string };
-
-  // Persistir vínculo con la ruta
-  if (data?.validationId && routeId) {
-    try {
-      const status = mapResultToStatus((data as any).result, data.score);
-      await linkValidationToRoute(routeId, data.validationId, data.score ?? 0, status);
-    } catch (e) {
-      console.warn('[signageService] linkValidationToRoute falló (no bloqueante):', e);
-    }
-  }
-
-  return data;
-}
-
-/**
- * Get signage validation history for a route from Firestore.
- */
-export async function getRouteSignageHistory(routeId: string): Promise<SignageValidation[]> {
-  const snap = await db
-    .collection('signageValidations')
-    .where('route_id', '==', routeId)
-    .orderBy('created_at', 'desc')
-    .get();
-
-  return snap.docs.map((d) => ({
-    id: d.id,
-    ...d.data(),
-  } as SignageValidation));
+  return result.data as GeminiPhotoResult;
 }
