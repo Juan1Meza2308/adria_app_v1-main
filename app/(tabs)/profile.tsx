@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone } from 'lucide-react-native';
+import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone, CreditCard, Crown } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
+import { useSubscription } from '../../hooks/useSubscription';
 import { useUIStore, useActiveTheme, ThemeMode } from '../../store/uiStore';
 import AppCard from '../../components/ui/AppCard';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -110,6 +111,14 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, profile, driver, signOut, deleteAccount } = useAuthStore();
   const { getUnreadCount } = useAlertStore();
+  const { plan, planName, isActive } = useSubscription();
+
+  const subscriptionStatusText =
+    plan === 'free'
+      ? 'Sin plan activo · contratar'
+      : isActive
+        ? 'Plan activo'
+        : 'Suscripción inactiva';
 
   const firstName = profile?.fullName?.split(' ')[0] ?? 'C';
   const unreadAlerts = getUnreadCount();
@@ -265,6 +274,23 @@ export default function ProfileScreen() {
               )}
             </View>
           </View>
+        </View>
+
+        <View style={styles.menuSection}>
+          <Text style={styles.sectionTitle}>Suscripción</Text>
+          <AppCard padding={0} noBorder>
+            <MenuItem
+              icon={plan === 'copiloto_pro'
+                ? <Crown color={Colors.orange.dark} size={18} />
+                : <CreditCard color={Colors.orange.dark} size={18} />}
+              label={`Mi plan · ${planName}`}
+              sublabel={subscriptionStatusText}
+              onPress={() => router.push('/profile/subscription' as any)}
+              badge={plan === 'free' ? 'Mejorar' : undefined}
+              badgeVariant="info"
+              isLast
+            />
+          </AppCard>
         </View>
 
         <View style={styles.menuSection}>
