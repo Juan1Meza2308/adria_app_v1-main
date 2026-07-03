@@ -46,7 +46,7 @@ function buildDocumentHtml(doc: TransportDocument): string {
         <tr>
           <td>UN ${escapeHtml(g.unNumber)}</td>
           <td>${escapeHtml(g.name)}</td>
-          <td>${escapeHtml(g.class)}</td>
+          <td>${escapeHtml(g.classDivision)}</td>
           <td>${escapeHtml(g.quantity)} ${escapeHtml(g.unit)}</td>
           <td>${escapeHtml(g.numberOfPackages ?? '')}</td>
         </tr>`,

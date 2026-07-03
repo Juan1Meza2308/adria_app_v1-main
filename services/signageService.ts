@@ -43,7 +43,7 @@ export async function buildExpectedSignage(
       new Set(goods.map((g) => g.unNumber).filter(Boolean)),
     );
     const classes = Array.from(
-      new Set(goods.map((g) => g.class).filter(Boolean)),
+      new Set(goods.map((g) => g.classDivision).filter(Boolean)),
     );
     return { unNumbers, classes, isCisterna: false };
   } catch (e) {

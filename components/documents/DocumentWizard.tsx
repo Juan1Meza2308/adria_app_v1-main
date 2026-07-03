@@ -331,7 +331,7 @@ export default function DocumentWizard({
       {
         unNumber: `UN ${material.unNumber}`,
         name: material.name,
-        class: material.class,
+        classDivision: material.class,
         packingGroup: material.packingGroup ?? undefined,
         quantity: 1000,
         unit: 'kg',
@@ -538,7 +538,7 @@ export default function DocumentWizard({
               ) : (
                 <View style={{ gap: Spacing.sm, marginBottom: Spacing.md }}>
                   {goods.map((item, idx) => {
-                    const clr = getClassColor(item.class);
+                    const clr = getClassColor(item.classDivision);
                     return (
                       <View key={idx} style={styles.goodCard}>
                         <View style={styles.goodCardHeader}>
@@ -550,7 +550,7 @@ export default function DocumentWizard({
                         <Text style={styles.goodName}>{item.name}</Text>
                         <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
                           <View style={[styles.classPill, { backgroundColor: clr.bg }]}>
-                            <Text style={[styles.classPillText, { color: clr.text }]}>Clase {item.class}</Text>
+                            <Text style={[styles.classPillText, { color: clr.text }]}>Clase {item.classDivision}</Text>
                           </View>
                           {item.packingGroup && (
                             <View style={styles.gePill}>

@@ -242,7 +242,7 @@ export default function DocumentDetailScreen() {
                   <Text style={styles.unText}>UN {good.unNumber}</Text>
                 </View>
                 <View style={styles.classBadge}>
-                  <Text style={styles.classText}>Clase {good.class}</Text>
+                  <Text style={styles.classText}>Clase {good.classDivision}</Text>
                 </View>
                 {good.packingGroup && (
                   <View style={styles.pgBadge}>
@@ -251,7 +251,7 @@ export default function DocumentDetailScreen() {
                 )}
               </View>
               <Text style={styles.goodName}>{good.name}</Text>
-              <Text style={styles.goodClassLabel}>{ADR_CLASS_LABELS[good.class] ?? ''}</Text>
+              <Text style={styles.goodClassLabel}>{ADR_CLASS_LABELS[good.classDivision] ?? ''}</Text>
               <View style={styles.goodMeta}>
                 <Text style={styles.goodMetaText}>
                   Cantidad: {good.quantity} {good.unit}

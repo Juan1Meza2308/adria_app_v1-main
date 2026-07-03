@@ -360,7 +360,7 @@ export default function DigitizeReviewScreen() {
       const goods: Omit<DangerousGood, 'id'>[] = data.dangerousGoods.map((g) => ({
         unNumber: g.unNumber,
         name: g.properShippingName,
-        class: g.classDivision,
+        classDivision: g.classDivision,
         packingGroup: g.packingGroup,
         quantity: g.quantity,
         unit: g.unit,

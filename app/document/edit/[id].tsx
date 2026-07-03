@@ -71,7 +71,7 @@ export default function EditDocumentScreen() {
           found.dangerousGoods.map((g) => ({
             unNumber: g.unNumber,
             name: g.name,
-            class: g.class,
+            classDivision: g.classDivision,
             packingGroup: g.packingGroup,
             quantity: g.quantity,
             unit: g.unit,

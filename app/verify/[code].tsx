@@ -189,7 +189,7 @@ export default function VerifyDocumentScreen() {
                   <Text style={styles.goodUn}>UN {g.unNumber}</Text>
                   <Text style={styles.goodName} numberOfLines={2}>{g.name}</Text>
                   <Text style={styles.goodMeta}>
-                    Clase {g.class} · {g.quantity} {g.unit}
+                    Clase {g.classDivision} · {g.quantity} {g.unit}
                   </Text>
                 </View>
               ))}
