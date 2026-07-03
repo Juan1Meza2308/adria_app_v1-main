@@ -38,7 +38,7 @@ async function fetchDangerousGoods(docId: string): Promise<DangerousGood[]> {
       id: d.id,
       unNumber: data.unNumber ?? '',
       name: data.properShippingName ?? data.name ?? '',
-      class: data.classDivision ?? data.class ?? '',
+      classDivision: data.classDivision ?? data.class ?? '',
       packingGroup: data.packingGroup ?? undefined,
       quantity: Number(data.quantity ?? 0),
       unit: data.unit ?? 'kg',
@@ -398,7 +398,7 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
         await setDoc(goodRef, {
           unNumber: good.unNumber,
           properShippingName: good.name,
-          classDivision: good.class,
+          classDivision: good.classDivision,
           packingGroup: good.packingGroup ?? null,
           quantity: good.quantity,
           unit: good.unit,
@@ -580,7 +580,7 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
         batch.set(newGoodRef, {
           unNumber: good.unNumber,
           properShippingName: good.name,
-          classDivision: good.class,
+          classDivision: good.classDivision,
           packingGroup: good.packingGroup ?? null,
           quantity: good.quantity,
           unit: good.unit,

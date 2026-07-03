@@ -22,7 +22,7 @@ export interface DangerousGood {
   id: string;
   unNumber: string;
   name: string;
-  class: string;
+  classDivision: string;
   packingGroup?: string;
   quantity: number;
   unit: string;
