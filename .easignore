@@ -31,7 +31,10 @@ docs/
 dist/
 web-build/
 android/build/
+android/.gradle/
+android/app/build/
 ios/build/
+ios/Pods/
 ios/Pods/
 
 # Logs
@@ -43,8 +46,10 @@ firebase_logs.txt
 firestore-debug.log
 
 # Env files
-.env
-.env*.local
+# (Not ignoring .env in EAS so it can use local variables if needed, 
+# although EAS secrets is recommended)
+# .env
+# .env*.local
 
 # macOS
 .DS_Store
