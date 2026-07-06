@@ -9,31 +9,32 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Circle as XCircle, RefreshCw, Camera, Tags } from 'lucide-react-native';
+import { ChevronLeft, Circle as XCircle, RefreshCw, Camera, Tags, CheckCircle, AlertTriangle } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { cloudFunctions } from '../../lib/firebase';
-import { unMaterialsService } from '../../services/unMaterialsService';
 import { useLabelsDraftStore } from '../../store/labelsDraftStore';
 import ADRHazardLabel from '../../components/ADRHazardLabel';
 
-const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData');
+const analyzeSignageFn = cloudFunctions.httpsCallable('analyzeSignagePhoto', { timeout: 90000 });
 
-interface ResolvedGood {
-  unNumber: string;
-  name: string;
-  classDivision: string;
-  labels: string[];
-  isMarinePollutant: boolean;
+interface SignageResult {
+  detectedPlate: string | null;
+  detectedPanelNumbers: string[];
+  detectedLabels: string[];
+  detectedPanelType: 'numbered' | 'plain' | 'none';
+  complianceScore: number;
+  irregularities: string[];
+  recommendations: string;
 }
 
 export default function LabelsResultScreen() {
   const router = useRouter();
-  const { imageBase64, reset } = useLabelsDraftStore();
+  const { imageBase64, position, expectedSignage, reset } = useLabelsDraftStore();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [goods, setGoods] = useState<ResolvedGood[]>([]);
+  const [result, setResult] = useState<SignageResult | null>(null);
 
   useEffect(() => {
     run();
@@ -49,32 +50,15 @@ export default function LabelsResultScreen() {
       return;
     }
     try {
-      const result = await extractDocumentFn({
-        imageBase64List: [imageBase64],
+      const res = await analyzeSignageFn({
+        imageBase64,
         mimeType: 'image/jpeg',
+        position: position ?? 'rear',
+        expectedSignage: expectedSignage ?? { unNumbers: [], classes: [], isCisterna: false },
       });
-      const raw = result.data as { dangerousGoods?: any[] };
-      const resolved: ResolvedGood[] = (raw.dangerousGoods ?? []).map((g) => {
-        const un = String(g.unNumber ?? '').replace(/^UN\s*/i, '').trim();
-        const material = un ? unMaterialsService.getByUN(un) : null;
-        const cls = g.classDivision || material?.class || '';
-        const labels =
-          material?.labels && material.labels.length > 0
-            ? material.labels
-            : cls
-              ? [cls]
-              : [];
-        return {
-          unNumber: un,
-          name: g.properShippingName || material?.name || '',
-          classDivision: cls,
-          labels,
-          isMarinePollutant: material?.isMarinePollutant ?? false,
-        };
-      });
-      setGoods(resolved);
+      setResult(res.data as SignageResult);
     } catch (e: any) {
-      setError(e?.message ?? 'Error al leer la carta de porte');
+      setError(e?.message ?? 'Error al analizar la señalización');
     } finally {
       setLoading(false);
     }
@@ -100,9 +84,9 @@ export default function LabelsResultScreen() {
         {loading && (
           <View style={styles.loadingBlock}>
             <ActivityIndicator color={Colors.orange.dark} size="large" />
-            <Text style={styles.loadingTitle}>Leyendo la carta de porte…</Text>
+            <Text style={styles.loadingTitle}>Analizando señalización…</Text>
             <Text style={styles.loadingSub}>
-              Identificando los números ONU y sus etiquetas ADR.
+              Verificando paneles naranja, etiquetas ADR y cumplimiento normativo.
             </Text>
           </View>
         )}
@@ -123,61 +107,73 @@ export default function LabelsResultScreen() {
           </View>
         )}
 
-        {!loading && !error && (
+        {!loading && !error && result && (
           <>
-            {goods.length === 0 ? (
-              <View style={styles.emptyBlock}>
-                <Tags color={Colors.text.tertiary} size={40} strokeWidth={1.5} />
-                <Text style={styles.emptyTitle}>No se detectaron mercancías</Text>
-                <Text style={styles.emptySub}>
-                  Asegúrate de que la carta de porte y sus números ONU se vean con claridad.
+            {/* Score de cumplimiento */}
+            <View style={[styles.scoreCard, result.complianceScore >= 80 ? styles.scoreGood : result.complianceScore >= 50 ? styles.scoreWarn : styles.scoreBad]}>
+              {result.complianceScore >= 80
+                ? <CheckCircle color={Colors.status.success} size={32} />
+                : <AlertTriangle color={result.complianceScore >= 50 ? Colors.status.warning : Colors.status.error} size={32} />}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.scoreTitle}>Cumplimiento: {result.complianceScore}%</Text>
+                <Text style={styles.scoreSub}>
+                  {result.complianceScore >= 80 ? 'Señalización correcta' :
+                    result.complianceScore >= 50 ? 'Señalización parcial — revisa las incidencias' :
+                      'Señalización insuficiente — no apto para circular'}
                 </Text>
-                <TouchableOpacity style={styles.retakeBtn} onPress={handleRetake} activeOpacity={0.85}>
-                  <Camera color={Colors.orange.dark} size={16} />
-                  <Text style={styles.retakeBtnText}>Nueva foto</Text>
-                </TouchableOpacity>
               </View>
-            ) : (
-              <>
-                <Text style={styles.intro}>
-                  {goods.length} mercancía{goods.length > 1 ? 's' : ''} detectada
-                  {goods.length > 1 ? 's' : ''}. Etiquetas adhesivas necesarias por Nº ONU:
-                </Text>
+            </View>
 
-                {goods.map((g, i) => (
-                  <View key={`${g.unNumber}-${i}`} style={styles.card}>
-                    <View style={styles.cardHeader}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.unText}>UN {g.unNumber || '—'}</Text>
-                        {!!g.name && <Text style={styles.nameText}>{g.name}</Text>}
-                      </View>
-                      <View style={styles.countPill}>
-                        <Text style={styles.countPillText}>
-                          {g.labels.length} etiqueta{g.labels.length === 1 ? '' : 's'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {g.isMarinePollutant && (
-                      <View style={styles.marineBadge}>
-                        <Text style={styles.marineBadgeText}>CONTAMINANTE DEL MAR</Text>
-                      </View>
-                    )}
-
-                    <View style={styles.labelsRow}>
-                      {g.labels.map((code, idx) => (
-                        <ADRHazardLabel key={`${code}-${idx}`} code={code} size="md" showName />
-                      ))}
-                    </View>
-                  </View>
-                ))}
-
-                <TouchableOpacity style={styles.retakeActionBtn} onPress={handleRetake} activeOpacity={0.85}>
-                  <Camera color={Colors.orange.dark} size={16} />
-                  <Text style={styles.retakeActionText}>Analizar otra carta</Text>
-                </TouchableOpacity>
-              </>
+            {/* Paneles detectados */}
+            {result.detectedPanelNumbers.length > 0 && (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Paneles naranja detectados</Text>
+                <Text style={styles.detectedText}>{result.detectedPanelNumbers.join(' · ')}</Text>
+              </View>
             )}
+
+            {/* Etiquetas (rombos) detectadas */}
+            {result.detectedLabels.length > 0 && (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Etiquetas ADR detectadas</Text>
+                <View style={styles.labelsRow}>
+                  {result.detectedLabels.map((code, idx) => (
+                    <ADRHazardLabel key={`${code}-${idx}`} code={code} size="md" showName />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Matrícula */}
+            {!!result.detectedPlate && (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Matrícula detectada</Text>
+                <Text style={styles.plateText}>{result.detectedPlate}</Text>
+              </View>
+            )}
+
+            {/* Irregularidades */}
+            {result.irregularities.length > 0 && (
+              <View style={[styles.card, styles.irregCard]}>
+                <Text style={[styles.sectionLabel, { color: Colors.status.error }]}>Incidencias detectadas</Text>
+                {result.irregularities.map((irr, i) => (
+                  <Text key={i} style={styles.irregItem}>• {irr}</Text>
+                ))}
+              </View>
+            )}
+
+            {/* Recomendaciones */}
+            {!!result.recommendations && (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Recomendaciones</Text>
+                <Text style={styles.recText}>{result.recommendations}</Text>
+              </View>
+            )}
+
+            <TouchableOpacity style={styles.retakeActionBtn} onPress={handleRetake} activeOpacity={0.85}>
+              <Camera color={Colors.orange.dark} size={16} />
+              <Text style={styles.retakeActionText}>Analizar otra foto</Text>
+            </TouchableOpacity>
           </>
         )}
       </ScrollView>
@@ -216,24 +212,25 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: Colors.orange.dark,
   },
   retakeBtnText: { color: Colors.orange.dark, fontWeight: FontWeight.bold, fontSize: FontSize.base },
-  emptyBlock: { alignItems: 'center', paddingVertical: Spacing['4xl'], gap: Spacing.base },
-  emptyTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  emptySub: { fontSize: FontSize.base, color: Colors.text.secondary, textAlign: 'center', lineHeight: 22 },
-  intro: { fontSize: FontSize.base, color: Colors.text.secondary, lineHeight: 22 },
+  scoreCard: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+    borderRadius: Radius.xl, padding: Spacing.base, ...Shadow.sm,
+  },
+  scoreGood: { backgroundColor: Colors.status.successBg, borderWidth: 1, borderColor: Colors.status.successBorder },
+  scoreWarn: { backgroundColor: Colors.status.warningBg, borderWidth: 1, borderColor: Colors.status.warningBorder },
+  scoreBad: { backgroundColor: Colors.status.errorBg, borderWidth: 1, borderColor: Colors.status.errorBorder },
+  scoreTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  scoreSub: { fontSize: FontSize.sm, color: Colors.text.secondary, marginTop: 2 },
   card: {
     backgroundColor: Colors.ui.cardBg, borderRadius: Radius.xl,
-    padding: Spacing.base, gap: Spacing.md, ...Shadow.sm,
+    padding: Spacing.base, gap: Spacing.sm, ...Shadow.sm,
   },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
-  unText: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
-  nameText: { fontSize: FontSize.sm, color: Colors.text.secondary },
-  countPill: { backgroundColor: Colors.background.beige, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 3 },
-  countPillText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.text.secondary },
-  marineBadge: {
-    alignSelf: 'flex-start', backgroundColor: '#DBEAFE', borderRadius: Radius.md,
-    paddingHorizontal: Spacing.sm, paddingVertical: 4,
-  },
-  marineBadgeText: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: '#1E40AF' },
+  irregCard: { borderWidth: 1, borderColor: Colors.status.errorBorder, backgroundColor: Colors.status.errorBg },
+  sectionLabel: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, color: Colors.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  detectedText: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.text.primary },
+  plateText: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.text.primary, letterSpacing: 2 },
+  irregItem: { fontSize: FontSize.sm, color: Colors.status.error, lineHeight: 20 },
+  recText: { fontSize: FontSize.sm, color: Colors.text.secondary, lineHeight: 20 },
   labelsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.base, justifyContent: 'center' },
   retakeActionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,

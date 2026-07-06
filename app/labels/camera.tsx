@@ -137,7 +137,7 @@ export default function LabelsCameraScreen() {
       </SafeAreaView>
 
       <View style={styles.frameContainer} pointerEvents="none">
-        <Text style={styles.frameLabel}>Encuadra la carta de porte</Text>
+        <Text style={styles.frameLabel}>Encuadra la señalización del vehículo</Text>
       </View>
 
       <SafeAreaView style={styles.bottomOverlay} edges={['bottom']}>
