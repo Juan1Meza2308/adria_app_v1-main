@@ -41,7 +41,7 @@ import { useDigitizationDraft } from '../../store/digitizationDraftStore';
 import { DangerousGood } from '../../types/document';
 import { hasValidCoordinates } from '../../utils/coordinateUtils';
 
-const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData');
+const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData', { timeout: 90000 });
 
 interface ExtractedGood {
   unNumber: string;
