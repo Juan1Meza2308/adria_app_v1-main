@@ -1,0 +1,56 @@
+# Exclude files not needed for the EAS build
+
+# Large directories
+node_modules/
+functions/node_modules/
+
+# Firebase functions source (not needed for app build)
+functions/
+
+# Docs and metadata
+docs/
+*.md
+!README.md
+
+# Tests
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+
+# Dev tools and configs not needed at build time
+.git/
+.github/
+.expo/
+.idea/
+.vscode/
+.bolt/
+
+# Build artifacts
+dist/
+web-build/
+android/build/
+ios/build/
+ios/Pods/
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+firebase_logs.txt
+firestore-debug.log
+
+# Env files
+.env
+.env*.local
+
+# macOS
+.DS_Store
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Supabase (not needed for app)
+supabase/
