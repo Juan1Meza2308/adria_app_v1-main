@@ -1,43 +1,26 @@
 {
   "project_info": {
-    "project_number": "872701690390",
-    "project_id": "adria-v1-qa",
-    "storage_bucket": "adria-v1-qa.firebasestorage.app"
+    "project_number": "451334153828",
+    "project_id": "adria-v1",
+    "storage_bucket": "adria-v1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:872701690390:android:4ea8214adc5729d7e8eb37",
+        "mobilesdk_app_id": "1:451334153828:android:374db44186b1b5fd242171",
         "android_client_info": {
           "package_name": "com.cooweb.adria"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "872701690390-hsu9bduqpnsi78hfnj9penmp4senoprh.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCclPowWJR9YS9CjmPPw-5beBbzX54o_kg"
+          "current_key": "AIzaSyB_QlfC--LIz1_edQd_TgwJsBruNyJV3Lk"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "872701690390-hsu9bduqpnsi78hfnj9penmp4senoprh.apps.googleusercontent.com",
-              "client_type": 3
-            },
-            {
-              "client_id": "872701690390-2klor1vjc9q0gm9d2ub2fhojrpotdonp.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.cooweb.adriaapp"
-              }
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
