@@ -9,7 +9,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "sync:firebase": "node scripts/sync-google-services.js",
+    "eas-build-pre-install": "node scripts/sync-google-services.js"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
