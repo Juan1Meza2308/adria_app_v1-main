@@ -32,7 +32,7 @@ export default function ForgotPasswordScreen() {
     setError('');
     setLoading(true);
     try {
-      await firebaseAuth.sendPasswordResetEmail(email);
+      await firebaseAuth.sendPasswordResetEmail(email.trim());
       setSuccess(true);
     } catch (err: any) {
       const code = err?.code ?? '';

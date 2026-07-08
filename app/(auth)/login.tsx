@@ -39,7 +39,7 @@ export default function LoginScreen() {
     }
     setError('');
     try {
-      await signIn(email, password);
+      await signIn(email.trim(), password);
       // No navegamos manualmente: el guard de (auth)/_layout.tsx detecta
       // `isAuthenticated` y redirige según `accountStatus`
       // (active → tabs, pending → pending screen, rejected → onboarding).
