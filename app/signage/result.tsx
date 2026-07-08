@@ -104,8 +104,13 @@ export default function SignageResultScreen() {
       return;
     }
 
+    // 'standalone' es el routeId que usa la app cuando no hay ruta activa.
+    // En ese caso enviamos un objeto de señalización esperada vacío al backend
+    // (el backend lo tolera y hace un análisis genérico sin UN ni clases).
+    const effectiveRouteId = routeId && routeId !== 'standalone' ? routeId : '';
+
     try {
-      const expected = await buildExpectedSignage(routeId ?? '');
+      const expected = await buildExpectedSignage(effectiveRouteId);
       const collected: SignagePhotoOutcome[] = [];
       let done = 0;
       for (const position of captured) {
@@ -124,11 +129,17 @@ export default function SignageResultScreen() {
       setOutcomes(collected);
       setAvgScore(avg);
 
-      if (routeId) {
-        updateSignageResult(routeId, statusFromScore(avg), avg);
+      if (effectiveRouteId) {
+        updateSignageResult(effectiveRouteId, statusFromScore(avg), avg);
       }
     } catch (e: any) {
-      setError(e?.message ?? 'Error al analizar las imágenes');
+      // El mensaje del backend viene en e.message para errores de Cloud Functions.
+      // Para errores de red viene en e.details o e.code.
+      const msg =
+        e?.message ??
+        e?.details ??
+        'Error al analizar las imágenes. Revisa tu conexión e inténtalo de nuevo.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -136,7 +147,7 @@ export default function SignageResultScreen() {
 
   const handleRetake = () => {
     reset();
-    router.replace({ pathname: '/signage/camera', params: { routeId } });
+    router.replace({ pathname: '/signage/camera', params: { routeId: routeId ?? 'standalone' } });
   };
 
   const handleFinish = () => {
@@ -177,7 +188,7 @@ export default function SignageResultScreen() {
         {loading && (
           <View style={styles.loadingBlock}>
             <ActivityIndicator color={Colors.orange.dark} size="large" />
-            <Text style={styles.loadingTitle}>Analizando con IA… ({progress}/4)</Text>
+            <Text style={styles.loadingTitle}>Analizando con IA… ({progress}/{SIGNAGE_POSITIONS.filter((p) => !!photos[p]).length})</Text>
             <Text style={styles.loadingSub}>
               Gemini está verificando el cumplimiento ADR 5.3 de cada foto.{'\n'}Esto puede tardar unos segundos.
             </Text>

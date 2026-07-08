@@ -189,7 +189,8 @@ export default function DashboardScreen() {
                         router.push({ pathname: '/signage/camera', params: { routeId: targetRoute.id } });
                       } else {
                         // Puede escanear señalización sin ruta activa (standalone)
-                        router.push('/signage/camera');
+                        // routeId='standalone' evita que llegue undefined a result.tsx
+                        router.push({ pathname: '/signage/camera', params: { routeId: 'standalone' } });
                       }
                     } else if (action.id === 'route') {
                       router.push('/(tabs)/routes');
