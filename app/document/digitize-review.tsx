@@ -41,7 +41,11 @@ import { useDigitizationDraft } from '../../store/digitizationDraftStore';
 import { DangerousGood } from '../../types/document';
 import { hasValidCoordinates } from '../../utils/coordinateUtils';
 
-const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData', { timeout: 90000 });
+// El backend (extractDocumentData.ts) está provisionado con timeoutSeconds: 180
+// y usa gemini-2.5-pro (más lento, hasta 10 páginas por llamada). 90s dejaba
+// muy poco margen para documentos multi-página y podía cortar la conexión
+// aunque el backend terminara bien; lo acercamos al límite real del backend.
+const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData', { timeout: 170000 });
 
 interface ExtractedGood {
   unNumber: string;
