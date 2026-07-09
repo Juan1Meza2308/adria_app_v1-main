@@ -8,7 +8,13 @@ import { SignageStatus } from '../types/route';
 import { useRouteStore } from '../store/routeStore';
 import { useDocumentStore } from '../store/documentStore';
 
-const analyzeSignagePhotoFn = cloudFunctions.httpsCallable('analyzeSignagePhoto');
+// El backend (analyzeSignagePhoto.ts) está provisionado con timeoutSeconds: 120.
+// Sin un timeout explícito aquí, el cliente usa el default del SDK, que puede
+// desconectar antes de que Gemini responda y mostrar un error aunque el backend
+// termine bien (mismo patrón que forzó a fijar el timeout de extractDocumentData).
+const analyzeSignagePhotoFn = cloudFunctions.httpsCallable('analyzeSignagePhoto', {
+  timeout: 110000,
+});
 
 /**
  * Mapea el `complianceScore` (0-100) del backend a nuestro enum `SignageStatus`.

@@ -12,11 +12,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { ChevronLeft, Camera, RotateCcw, Zap, ZapOff, Images, Check } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import { SignagePosition, SIGNAGE_POSITIONS } from '../../types/signage';
 import { useSignageDraftStore } from '../../store/signageDraftStore';
+
+// Ancho máximo al que se reescala cada foto antes de enviarla a la IA. Sin esto,
+// fotos a resolución completa de cámara pueden pesar varios MB en base64, lo que
+// hace que el análisis tarde más de lo que el cliente espera y falle (mismo bug
+// que BUG-APP-03 en digitalización de documentos).
+const MAX_IMAGE_WIDTH = 2000;
+
+async function compressToBase64(
+  uri: string,
+  fallbackB64?: string | null,
+): Promise<string | null> {
+  try {
+    const result = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ resize: { width: MAX_IMAGE_WIDTH } }],
+      { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    return result.base64 ?? fallbackB64 ?? null;
+  } catch (e) {
+    console.warn('[signage/camera] compresión falló, se usa la imagen original:', e);
+    return fallbackB64 ?? null;
+  }
+}
 
 const POSITION_LABELS: Record<SignagePosition, string> = {
   front: 'Panel frontal',
@@ -68,11 +92,12 @@ export default function SignageCameraScreen() {
     try {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
-        base64: true,
         exif: false,
       });
-      if (!photo?.base64) throw new Error('No se pudo capturar la imagen');
-      setPhoto(active, photo.base64);
+      if (!photo?.uri) throw new Error('No se pudo capturar la imagen');
+      const b64 = await compressToBase64(photo.uri);
+      if (!b64) throw new Error('No se pudo procesar la imagen capturada.');
+      setPhoto(active, b64);
       advance(active);
     } catch {
       Alert.alert('Error', 'No se pudo capturar la imagen.');
@@ -87,11 +112,13 @@ export default function SignageCameraScreen() {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: false,
         quality: 0.8,
-        base64: true,
       });
-      if (!result.canceled && result.assets[0]?.base64) {
-        setPhoto(active, result.assets[0].base64);
-        advance(active);
+      if (!result.canceled && result.assets[0]?.uri) {
+        const b64 = await compressToBase64(result.assets[0].uri, result.assets[0].base64);
+        if (b64) {
+          setPhoto(active, b64);
+          advance(active);
+        }
       }
     } catch {
       Alert.alert('Error', 'No se pudo cargar la imagen de la galería.');

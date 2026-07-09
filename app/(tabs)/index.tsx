@@ -41,16 +41,10 @@ const QUICK_ACTIONS = [
     bg: Colors.background.peach,
   },
   {
-    id: 'signage',
-    icon: <Shield color={Colors.status.success} size={22} strokeWidth={2} />,
-    label: 'Validar señal.',
-    bg: Colors.status.successBg,
-  },
-  {
     id: 'labels',
-    icon: <Tags color={Colors.orange.dark} size={22} strokeWidth={2} />,
-    label: 'Etiquetas',
-    bg: Colors.background.peach,
+    icon: <Shield color={Colors.status.success} size={22} strokeWidth={2} />,
+    label: 'Señalización',
+    bg: Colors.status.successBg,
   },
 ];
 
@@ -173,8 +167,8 @@ export default function DashboardScreen() {
               const hasRouteForSignage = !!getActiveRoute() || routes.length > 0;
               const ordered = hasRouteForSignage
                 ? [
-                    QUICK_ACTIONS.find((a) => a.id === 'signage')!,
-                    ...QUICK_ACTIONS.filter((a) => a.id !== 'signage'),
+                    QUICK_ACTIONS.find((a) => a.id === 'labels')!,
+                    ...QUICK_ACTIONS.filter((a) => a.id !== 'labels'),
                   ]
                 : QUICK_ACTIONS;
               return ordered;
@@ -185,25 +179,24 @@ export default function DashboardScreen() {
                   style={styles.quickAction}
                   activeOpacity={0.85}
                   onPress={() => {
-                    if (action.id === 'signage') {
+                    if (action.id === 'labels') {
                       const active = getActiveRoute();
                       const targetRoute = active ?? (routes.length > 0 ? routes[0] : null);
+                      // Reinicia el borrador de fotos y entra al flujo de 4 fotos.
+                      useSignageDraftStore.getState().reset();
+                      
                       if (targetRoute) {
-                        // Reinicia el borrador de fotos y entra al flujo de 4 fotos.
-                        useSignageDraftStore.getState().reset();
                         router.push({ pathname: '/signage/camera', params: { routeId: targetRoute.id } });
                       } else {
-                        Alert.alert('Sin rutas', 'Necesitas una ruta activa para validar señalización.');
+                        // Puede escanear señalización sin ruta activa (standalone)
+                        // routeId='standalone' evita que llegue undefined a result.tsx
+                        router.push({ pathname: '/signage/camera', params: { routeId: 'standalone' } });
                       }
                     } else if (action.id === 'route') {
                       router.push('/(tabs)/routes');
                     } else if (action.id === 'scan') {
                       // escaneo_ia siempre está disponible (no requiere plan)
                       router.push('/document/digitize' as any);
-                    } else if (action.id === 'labels') {
-                      // Etiquetas / señales adhesivas: libre, como 'scan'
-                      useLabelsDraftStore.getState().reset();
-                      router.push('/labels/camera' as any);
                     }
                   }}
                 >
@@ -214,7 +207,6 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
               );
 
-              // 'scan' (escaneo_ia) siempre libre según regla de negocio
               if (action.id === 'route') {
                 return (
                   <FeatureGuard key={action.id} feature="rutas_adr">
@@ -222,7 +214,7 @@ export default function DashboardScreen() {
                   </FeatureGuard>
                 );
               }
-              if (action.id === 'signage') {
+              if (action.id === 'labels') {
                 return (
                   <FeatureGuard key={action.id} feature="analisis_senalizacion">
                     {button}

@@ -41,7 +41,11 @@ import { useDigitizationDraft } from '../../store/digitizationDraftStore';
 import { DangerousGood } from '../../types/document';
 import { hasValidCoordinates } from '../../utils/coordinateUtils';
 
-const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData');
+// El backend (extractDocumentData.ts) está provisionado con timeoutSeconds: 180
+// y usa gemini-2.5-pro (más lento, hasta 10 páginas por llamada). 90s dejaba
+// muy poco margen para documentos multi-página y podía cortar la conexión
+// aunque el backend terminara bien; lo acercamos al límite real del backend.
+const extractDocumentFn = cloudFunctions.httpsCallable('extractDocumentData', { timeout: 170000 });
 
 interface ExtractedGood {
   unNumber: string;
@@ -154,9 +158,30 @@ export default function DigitizeReviewScreen() {
       void autoGeocodeExtracted(extracted);
     } catch (error: any) {
       console.error('Error extracting document:', error);
+
+      // Mapear el error a un mensaje útil para el conductor.
+      // Los errores de Cloud Functions llegan con 'code' (ej: 'functions/internal')
+      // y 'message' con el detalle.
+      const code: string = error?.code ?? '';
+      let title = 'Error de extracción';
+      let detail = 'No se pudo procesar el documento. Intenta con una foto más clara.';
+
+      if (code.includes('deadline-exceeded') || code.includes('timeout') || error?.message?.includes('timeout')) {
+        title = 'Tiempo agotado';
+        detail = 'La IA tardó demasiado en procesar el documento. Verifica tu conexión y vuelve a intentarlo.';
+      } else if (code.includes('unauthenticated')) {
+        title = 'Sesión caducada';
+        detail = 'Tu sesión expiró. Cierra sesión y vuelve a entrar para continuar.';
+      } else if (code.includes('unavailable') || code.includes('network')) {
+        title = 'Sin conexión';
+        detail = 'No se pudo contactar con el servidor. Revisa tu conexión a internet.';
+      } else if (error?.message) {
+        detail = error.message;
+      }
+
       Alert.alert(
-        'Error de extracción',
-        'No se pudo procesar el documento. Intenta con una foto más clara.',
+        title,
+        detail,
         [
           { text: 'Editar manualmente', onPress: () => initEmpty() },
           { text: 'Nueva foto', onPress: handleRetake },

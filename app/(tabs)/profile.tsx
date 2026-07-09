@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import * as Application from 'expo-application';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, FileText, Bell, Shield, ChevronRight, LogOut, Car, Award, Phone, Mail, Trash2, Moon, Sun, Smartphone, CreditCard } from 'lucide-react-native';
@@ -332,7 +333,7 @@ export default function ProfileScreen() {
         <ThemeSection />
 
         <View style={styles.versionBlock}>
-          <Text style={styles.versionText}>ADRIA Driver · v1.0.0</Text>
+          <Text style={styles.versionText}>ADRIA Driver · v{Application.nativeApplicationVersion}</Text>
           <Text style={styles.versionSub}>Plataforma ADR profesional</Text>
         </View>
       </ScrollView>
