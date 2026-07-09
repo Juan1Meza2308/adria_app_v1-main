@@ -13,10 +13,9 @@
 import { db } from '../lib/firebase';
 import {
   doc,
-  setDoc,
-  updateDoc,
   collection,
   serverTimestamp,
+  writeBatch,
 } from '@react-native-firebase/firestore';
 import { hasValidRouteCoordinates } from '../utils/coordinateUtils';
 import { TransportDocument } from '../types/document';
@@ -97,15 +96,20 @@ export async function dispatchDocumentToRoute(doc_: TransportDocument): Promise<
     updatedAt: serverTimestamp(),
   };
 
-  await setDoc(newRouteRef, routePayload);
-
-  // 6. Actualizar documento a dispatched
-  await updateDoc(doc(db, 'transportDocuments', doc_.id), {
+  // Crear la ruta y marcar el documento como despachado en un solo batch
+  // atómico: o pasan las dos escrituras, o ninguna. Antes eran dos llamadas
+  // sueltas — si la segunda fallaba (red caída), el documento seguía en
+  // 'signed' y el botón "Despachar" reaparecía, permitiendo crear una
+  // SEGUNDA ruta duplicada para el mismo documento en el reintento.
+  const batch = writeBatch(db);
+  batch.set(newRouteRef, routePayload);
+  batch.update(doc(db, 'transportDocuments', doc_.id), {
     status: 'dispatched',
     dispatchedAt: serverTimestamp(),
     routeId: newRouteRef.id,
     updatedAt: serverTimestamp(),
   });
+  await batch.commit();
 
   return { routeId: newRouteRef.id, routeNumber };
 }
