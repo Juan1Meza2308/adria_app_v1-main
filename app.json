@@ -19,7 +19,6 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true,
       "associatedDomains": [
-        "applinks:adriaapp.com",
         "applinks:www.adriaapp.com"
       ],
       "infoPlist": {
@@ -55,11 +54,6 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            {
-              "scheme": "https",
-              "host": "adriaapp.com",
-              "pathPrefix": "/reset-password"
-            },
             {
               "scheme": "https",
               "host": "www.adriaapp.com",

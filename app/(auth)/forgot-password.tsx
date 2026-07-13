@@ -44,7 +44,10 @@ export default function ForgotPasswordScreen() {
     setError('');
     setLoading(true);
     try {
-      await sendPasswordResetEmailFn({ email: trimmedEmail, baseUrl: 'https://adriaapp.com' });
+      // www: es el dominio canónico que sirve el AASA/assetlinks sin redirect
+      // (adriaapp.com redirige a www, y ni iOS ni Android siguen redirects al
+      // validar los deep links).
+      await sendPasswordResetEmailFn({ email: trimmedEmail, baseUrl: 'https://www.adriaapp.com' });
       setSuccess(true);
     } catch (err: any) {
       // La Cloud Function siempre devuelve success cuando llega a ejecutarse
