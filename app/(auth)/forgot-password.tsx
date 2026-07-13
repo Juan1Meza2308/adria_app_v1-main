@@ -11,11 +11,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Mail, ChevronLeft, ShieldCheck } from 'lucide-react-native';
-import { firebaseAuth } from '../../lib/firebase';
+import { cloudFunctions } from '../../lib/firebase';
 import FormField from '../../components/ui/FormField';
 import AppButton from '../../components/ui/AppButton';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Cloud Function `sendPasswordResetEmail` (misma que usa la web): envía el correo
+// con marca ADRIA vía SMTP de IONOS en lugar del correo genérico por defecto de
+// Firebase, que llega desde un dominio sin SPF/DKIM propio y suele caer en spam.
+const sendPasswordResetEmailFn = cloudFunctions.httpsCallable('sendPasswordResetEmail');
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -25,24 +32,22 @@ export default function ForgotPasswordScreen() {
   const [success, setSuccess] = useState(false);
 
   const handleResetPassword = async () => {
-    if (!email) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setError('Por favor, introduce tu correo electrónico.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError('El correo electrónico no es válido.');
       return;
     }
     setError('');
     setLoading(true);
     try {
-      await firebaseAuth.sendPasswordResetEmail(email.trim());
+      await sendPasswordResetEmailFn({ email: trimmedEmail, baseUrl: 'https://adriaapp.com' });
       setSuccess(true);
-    } catch (err: any) {
-      const code = err?.code ?? '';
-      if (code === 'auth/user-not-found') {
-        setError('No existe ninguna cuenta con este correo.');
-      } else if (code === 'auth/invalid-email') {
-        setError('El correo electrónico no es válido.');
-      } else {
-        setError('Ocurrió un error al enviar el correo de recuperación.');
-      }
+    } catch (err) {
+      setError('Ocurrió un error al enviar el correo de recuperación.');
     } finally {
       setLoading(false);
     }
