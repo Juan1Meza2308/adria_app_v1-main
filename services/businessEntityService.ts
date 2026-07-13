@@ -11,7 +11,7 @@
 import { db } from '../lib/firebase';
 import {
   collection, query, where, orderBy, limit as fsLimit,
-  getDocs, doc, setDoc, updateDoc, serverTimestamp,
+  getDocs, doc, serverTimestamp, runTransaction,
 } from '@react-native-firebase/firestore';
 
 const COLLECTION = 'businessEntities';
@@ -104,6 +104,17 @@ export const businessEntityService = {
    * Upsert por taxId — si existe incrementa contadores y actualiza coords/last;
    * si no existe crea nueva con contador=1 en el rol correspondiente.
    * Pensado para llamarse una vez por shipper y otra por consignee al crear documento.
+   *
+   * El find-then-write anterior (query fuera de transacción + setDoc con ID
+   * aleatorio) era una carrera TOCTOU: dos llamadas casi simultáneas para el
+   * mismo taxId (shipper+consignee en Promise.all, o dos documentos creados
+   * a la vez) podían ver ambas "no existe" y crear DOS businessEntities para
+   * el mismo NIF/CIF. Ahora usamos un ID determinista (el propio taxId
+   * normalizado) + runTransaction: dos transacciones concurrentes sobre el
+   * MISMO doc ref quedan serializadas por Firestore, así que la segunda
+   * siempre ve la entidad recién creada por la primera y actualiza en vez de
+   * duplicar. Entidades legacy con ID aleatorio (creadas antes de este fix)
+   * se siguen localizando y actualizando por su ID existente.
    */
   async upsertFromDocument(params: {
     userId: string;
@@ -123,56 +134,67 @@ export const businessEntityService = {
     if (!params.name || !params.address) return;
 
     try {
-      const existing = params.taxId ? await this.findByTaxId(params.taxId) : null;
+      const cleanTaxId = params.taxId ? params.taxId.replace(/[\s-]/g, '').toUpperCase() : null;
 
-      if (existing) {
-        const ref = doc(db, COLLECTION, existing.id);
-        const update: Record<string, any> = {
-          lastShipmentDate: params.shipmentDate,
-          updatedAt: serverTimestamp(),
-        };
-        if (params.role === 'shipper') update.totalShipmentsAsShipper = (existing.totalShipmentsAsShipper ?? 0) + 1;
-        else update.totalShipmentsAsConsignee = (existing.totalShipmentsAsConsignee ?? 0) + 1;
+      // Legacy: entidad ya existente con ID aleatorio para este taxId (datos
+      // creados antes de este fix). Si existe, seguimos usando su ID.
+      const legacy = cleanTaxId ? await this.findByTaxId(cleanTaxId) : null;
+      const ref = legacy
+        ? doc(db, COLLECTION, legacy.id)
+        : cleanTaxId
+          ? doc(db, COLLECTION, cleanTaxId) // ID determinista: cierra la carrera para taxIds nuevos
+          : doc(collection(db, COLLECTION)); // sin taxId no hay forma de deduplicar
 
-        // Si no tenía coords y ahora sí, actualizar.
-        if (params.lat && params.lng && !existing.defaultLatitude) {
-          update.defaultLatitude = params.lat;
-          update.defaultLongitude = params.lng;
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+
+        if (snap.exists()) {
+          const existing = snapToEntity(snap.id, snap.data());
+          const update: Record<string, any> = {
+            lastShipmentDate: params.shipmentDate,
+            updatedAt: serverTimestamp(),
+          };
+          if (params.role === 'shipper') update.totalShipmentsAsShipper = (existing.totalShipmentsAsShipper ?? 0) + 1;
+          else update.totalShipmentsAsConsignee = (existing.totalShipmentsAsConsignee ?? 0) + 1;
+
+          // Si no tenía coords y ahora sí, actualizar.
+          if (params.lat && params.lng && !existing.defaultLatitude) {
+            update.defaultLatitude = params.lat;
+            update.defaultLongitude = params.lng;
+          }
+
+          // Si el rol cambia (era solo shipper y ahora también consignee), marcar 'both'.
+          const newType: BusinessEntityType =
+            existing.type === 'both' ? 'both'
+              : existing.type !== params.role ? 'both'
+                : existing.type;
+          if (newType !== existing.type) update.type = newType;
+
+          tx.update(ref, update);
+          return;
         }
 
-        // Si el rol cambia (era solo shipper y ahora también consignee), marcar 'both'.
-        const newType: BusinessEntityType =
-          existing.type === 'both' ? 'both'
-            : existing.type !== params.role ? 'both'
-              : existing.type;
-        if (newType !== existing.type) update.type = newType;
-
-        await updateDoc(ref, update);
-        return;
-      }
-
-      // Crear nueva.
-      const newRef = doc(collection(db, COLLECTION));
-      const payload: Record<string, any> = {
-        taxId: params.taxId ? params.taxId.replace(/[\s-]/g, '').toUpperCase() : null,
-        name: params.name,
-        address: params.address,
-        city: params.city ?? '',
-        postalCode: params.postalCode ?? '',
-        country: params.country ?? 'España',
-        phone: params.phone ?? null,
-        contactPerson: params.contactPerson ?? null,
-        type: params.role,
-        defaultLatitude: params.lat ?? null,
-        defaultLongitude: params.lng ?? null,
-        totalShipmentsAsShipper: params.role === 'shipper' ? 1 : 0,
-        totalShipmentsAsConsignee: params.role === 'consignee' ? 1 : 0,
-        lastShipmentDate: params.shipmentDate,
-        createdBy: params.userId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      await setDoc(newRef, payload);
+        // Crear nueva.
+        tx.set(ref, {
+          taxId: cleanTaxId,
+          name: params.name,
+          address: params.address,
+          city: params.city ?? '',
+          postalCode: params.postalCode ?? '',
+          country: params.country ?? 'España',
+          phone: params.phone ?? null,
+          contactPerson: params.contactPerson ?? null,
+          type: params.role,
+          defaultLatitude: params.lat ?? null,
+          defaultLongitude: params.lng ?? null,
+          totalShipmentsAsShipper: params.role === 'shipper' ? 1 : 0,
+          totalShipmentsAsConsignee: params.role === 'consignee' ? 1 : 0,
+          lastShipmentDate: params.shipmentDate,
+          createdBy: params.userId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
     } catch (e) {
       // No bloqueamos la creación del documento por un fallo de upsert.
       console.error('[businessEntityService] upsertFromDocument error:', e);

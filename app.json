@@ -15,7 +15,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.cooweb.adria",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true,
       "associatedDomains": [
@@ -35,7 +35,7 @@
     },
     "android": {
       "package": "com.cooweb.adria",
-      "versionCode": 12,
+      "versionCode": 13,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
