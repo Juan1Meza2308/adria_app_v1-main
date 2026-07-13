@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -199,6 +199,14 @@ export default function RouteDetailScreen() {
   const [sharing, setSharing] = useState(false);
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  // Id de la última ruta cuyo auto-cálculo de Cercalia falló. Evita que el
+  // efecto de auto-cálculo reintente en bucle: calculateCercaliaRoute limpia
+  // calculatingRouteId también cuando falla, y ese campo es dependencia del
+  // efecto, así que sin este freno cada fallo se re-disparaba a sí mismo sin
+  // pausa (congelaba la app entera cuando el error era síncrono, ej. "ruta
+  // fuera de cobertura"). El botón "Calcular ruta ADR con Cercalia" sigue
+  // permitiendo reintentar manualmente sin esta restricción.
+  const autoCalcFailedRouteIdRef = useRef<string | null>(null);
 
   // Mount the WebView only after the entry animation completes; destroy it as
   // soon as focus is lost so it doesn't compete with the back animation.
@@ -233,6 +241,7 @@ export default function RouteDetailScreen() {
     if (!route) return;
     if (route.cercaliaData) return;
     if (calculatingRouteId === route.id) return;
+    if (autoCalcFailedRouteIdRef.current === route.id) return;
 
     const oLat = route.origin?.coordinates?.lat;
     const oLng = route.origin?.coordinates?.lng;
@@ -246,6 +255,11 @@ export default function RouteDetailScreen() {
       oLat === 0 || oLng === 0 || dLat === 0 || dLng === 0
     ) return;
 
+    // Se marca ANTES de llamar (no solo en el catch) para no dejar ventana de
+    // carrera: calculatingRouteId cambia de forma síncrona dentro del store y
+    // podría volver a disparar este efecto antes de que el .catch de abajo
+    // llegue a ejecutarse.
+    autoCalcFailedRouteIdRef.current = route.id;
     calculateCercaliaRoute(route.id).catch((err) => {
       console.warn('[route detail] auto-calculate falló:', err?.message ?? err);
       setRouteError(err?.message ?? 'No se pudo calcular la ruta');
@@ -277,7 +291,9 @@ export default function RouteDetailScreen() {
     setRouteError(null);
     try {
       await calculateCercaliaRoute(route.id);
+      autoCalcFailedRouteIdRef.current = null;
     } catch (err: any) {
+      autoCalcFailedRouteIdRef.current = route.id;
       setRouteError(err?.message ?? 'Error calculando la ruta');
     }
   };
