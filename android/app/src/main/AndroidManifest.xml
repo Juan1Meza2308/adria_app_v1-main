@@ -32,6 +32,16 @@
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
+      <!-- App Links para el enlace de restablecimiento de contraseña.
+           Abre la app en https://adriaapp.com/reset-password (verificado vía
+           /.well-known/assetlinks.json). Si la app no está instalada, abre la web. -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="adriaapp.com" android:pathPrefix="/reset-password"/>
+        <data android:scheme="https" android:host="www.adriaapp.com" android:pathPrefix="/reset-password"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>
