@@ -64,62 +64,104 @@ export default function RegisterScreen() {
       );
       const uid = cred.user.uid;
 
-      // 2) Crear doc `users/{uid}` con accountStatus: 'pending'.
-      //    La web activa al conductor en /admin/approvals (onboardingService.approveUser).
-      //    En pantalla de pending, authStore escucha y redirige a (tabs) cuando
-      //    Firestore flipa a 'active'.
+      // 2+3) Crear `users/{uid}` y `drivers/{autoId}` de forma ATÓMICA.
+      //    Antes eran dos writes sueltos tras crear la cuenta de Auth: si el
+      //    segundo paso fallaba (red caída, app cerrada a mitad), quedaba una
+      //    cuenta de Auth SIN perfil -> la web luego mostraba
+      //    "No se pudo cargar tu información de usuario". La solución es la misma
+      //    que usa Adria Web `authService.signUp`: escribir en una transacción
+      //    y, si falla, hacer ROLLBACK borrando el usuario de Auth para no dejar
+      //    cuentas huérfanas.
       //
-      //    Durante desarrollo puedes saltarte el review manual:
-      //    - Abre Firebase Console > Firestore > users/{uid}
-      //    - Cambia accountStatus a "active"
-      //    - La app móvil se redirige sola al dashboard.
       // Schema alineado con Adria Web `/admin/approvals` + onboardingService:
       //   - `roles` es un ARRAY (la web filtra con `roles.includes('driver')`).
       //     Si escribimos `role: 'driver'` (string) el panel no muestra al user.
       //   - `tipoAutonomo` y `tipo` ayudan al render del panel admin.
-      await db.collection('users').doc(uid).set({
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim().toLowerCase(),
-        phone: formData.phone.trim() || null,
-        roles: ['driver'],
-        role: 'driver', // compat legacy (algún código viejo aún lo mira)
-        accountStatus: 'active',
-        driverType, // 'empresa' | 'autonomo'
-        tipoAutonomo: driverType === 'autonomo' ? 'conductor' : null,
-        tipo: driverType === 'autonomo' ? 'autonomo' : 'empresa',
-        driverLicense: formData.licenseNumber.trim() || null,
-        requestedAt: serverTs(),
-        approvedAt: serverTs(),
-        approvedBy: 'auto',
-        createdAt: serverTs(),
-        updatedAt: serverTs(),
-      });
+      try {
+        await db.runTransaction(async (tx) => {
+          const userRef = db.collection('users').doc(uid);
+          tx.set(userRef, {
+            fullName: formData.fullName.trim(),
+            email: formData.email.trim().toLowerCase(),
+            phone: formData.phone.trim() || null,
+            roles: ['driver'],
+            role: 'driver', // compat legacy (algún código viejo aún lo mira)
+            accountStatus: 'active',
+            driverType, // 'empresa' | 'autonomo'
+            tipoAutonomo: driverType === 'autonomo' ? 'conductor' : null,
+            tipo: driverType === 'autonomo' ? 'autonomo' : 'empresa',
+            driverLicense: formData.licenseNumber.trim() || null,
+            requestedAt: serverTs(),
+            approvedAt: serverTs(),
+            approvedBy: 'auto',
+            createdAt: serverTs(),
+            updatedAt: serverTs(),
+          });
 
-      // 3) Crear doc `drivers/{autoId}` canónico vinculado por userId
-      await db.collection('drivers').add({
-        userId: uid,
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim().toLowerCase(),
-        phone: formData.phone.trim() || null,
-        licenseNumber: formData.licenseNumber.trim() || null,
-        adrCertificateNumber: formData.adrCertNumber.trim() || null,
-        tipo_autonomo: driverType === 'autonomo' ? 'conductor' : null,
-        companyId: null, // empresa se asigna luego por admin
-        createdAt: serverTs(),
-        updatedAt: serverTs(),
-      });
+          // `drivers/{autoId}` canónico vinculado por userId
+          const driverRef = db.collection('drivers').doc();
+          tx.set(driverRef, {
+            userId: uid,
+            fullName: formData.fullName.trim(),
+            email: formData.email.trim().toLowerCase(),
+            phone: formData.phone.trim() || null,
+            licenseNumber: formData.licenseNumber.trim() || null,
+            adrCertificateNumber: formData.adrCertNumber.trim() || null,
+            tipo_autonomo: driverType === 'autonomo' ? 'conductor' : null,
+            status: 'active',
+            companyId: null, // empresa se asigna luego por admin
+            createdAt: serverTs(),
+            updatedAt: serverTs(),
+          });
+        });
+      } catch (firestoreError) {
+        // ROLLBACK: borrar el usuario de Auth para no dejar una cuenta huérfana
+        // (Auth sin perfil). Si el borrado también falla, lo dejamos logueado
+        // como crítico pero relanzamos el error original de Firestore.
+        try {
+          await cred.user.delete();
+          console.log('[register] ✅ Rollback: usuario de Auth borrado tras fallo de Firestore');
+        } catch (deleteError) {
+          console.error(
+            '[register] ⚠️ CRÍTICO: no se pudo borrar el Auth huérfano',
+            uid,
+            deleteError,
+          );
+        }
+        throw firestoreError;
+      }
 
       // 4) Adoptar una ficha legacy (importada sin userId) que coincida por NIF,
       //    para heredar su historial y plan en vez de empezar en vacío. La
       //    Cloud Function detecta la ficha recién creada (vacía) y, si hay una
-      //    legacy con el mismo NIF, la adopta y retira la vacía. Best-effort.
-      try {
-        const nif = formData.licenseNumber.trim();
-        if (nif) {
-          await cloudFunctions.httpsCallable('claimLegacyEntity')({ nif });
+      //    legacy con el mismo NIF, la adopta y retira la vacía.
+      //
+      //    La función es IDEMPOTENTE (ver claimLegacyEntity.ts: "SAFE and
+      //    IDEMPOTENT... Only ever links records whose userId/ownerId is
+      //    currently null"), así que reintentar tras un fallo de red no
+      //    duplica nada. Sin este reintento, un corte de red justo aquí dejaba
+      //    la ficha legacy (con el plan pagado) huérfana para siempre, ya que
+      //    no hay ninguna otra pantalla en la app que vuelva a llamar a esta
+      //    función (el propio doc de la CF menciona una acción de onboarding
+      //    "claim your record" que nunca se implementó en el móvil).
+      const nif = formData.licenseNumber.trim();
+      if (nif) {
+        const MAX_ATTEMPTS = 3;
+        for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+          try {
+            await cloudFunctions.httpsCallable('claimLegacyEntity')({ nif });
+            break;
+          } catch (claimErr) {
+            const isLastAttempt = attempt === MAX_ATTEMPTS;
+            console.warn(
+              `[register] claimLegacyEntity falló (intento ${attempt}/${MAX_ATTEMPTS}, no bloqueante):`,
+              claimErr,
+            );
+            if (!isLastAttempt) {
+              await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+            }
+          }
         }
-      } catch (claimErr) {
-        console.warn('[register] claimLegacyEntity falló (no bloqueante):', claimErr);
       }
 
       // authStore detectará el login vía onAuthStateChanged y navegará solo.
