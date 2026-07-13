@@ -5,7 +5,12 @@ export default function AuthLayout() {
   const { isAuthenticated, profile } = useAuthStore();
   const pathname = usePathname();
 
-  if (isAuthenticated) {
+  // El enlace de recuperación (Universal/App Link) debe abrir siempre la pantalla
+  // de restablecimiento, aunque exista una sesión activa.
+  const isResetPassword =
+    pathname === '/reset-password' || pathname === '/(auth)/reset-password';
+
+  if (isAuthenticated && !isResetPassword) {
     const status = profile?.accountStatus;
     const isDriver = (profile?.roles ?? []).includes('driver' as any);
 
@@ -36,6 +41,7 @@ export default function AuthLayout() {
       <Stack.Screen name="pending" />
       <Stack.Screen name="not-driver" />
       <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="reset-password" />
       <Stack.Screen name="onboarding" />
     </Stack>
   );

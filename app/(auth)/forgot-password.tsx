@@ -46,8 +46,17 @@ export default function ForgotPasswordScreen() {
     try {
       await sendPasswordResetEmailFn({ email: trimmedEmail, baseUrl: 'https://adriaapp.com' });
       setSuccess(true);
-    } catch (err) {
-      setError('Ocurrió un error al enviar el correo de recuperación.');
+    } catch (err: any) {
+      // La Cloud Function siempre devuelve success cuando llega a ejecutarse
+      // (anti-enumeración: no revela si el correo existe). Por eso NO restauramos
+      // 'user-not-found'. Aquí solo caen fallos reales de red/servicio.
+      const code = String(err?.code ?? '');
+      const message = String(err?.message ?? '');
+      if (/unavailable|deadline|network|timeout/i.test(code) || /network/i.test(message)) {
+        setError('No pudimos conectar. Revisa tu conexión a internet e inténtalo de nuevo.');
+      } else {
+        setError('Ocurrió un error al enviar el correo de recuperación. Inténtalo de nuevo.');
+      }
     } finally {
       setLoading(false);
     }
