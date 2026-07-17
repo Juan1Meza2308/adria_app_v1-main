@@ -11,7 +11,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "sync:firebase": "node scripts/sync-google-services.js",
-    "eas-build-pre-install": "node scripts/sync-google-services.js"
+    "eas-build-pre-install": "node scripts/sync-google-services.js",
+    "set-min-app-version": "node scripts/set-min-app-version.js"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -74,6 +75,7 @@
     "@babel/core": "^7.25.2",
     "@types/react": "~19.1.10",
     "typescript": "~5.9.2",
-    "@react-native-community/cli": "latest"
+    "@react-native-community/cli": "latest",
+    "firebase-admin": "^13.0.0"
   }
 }

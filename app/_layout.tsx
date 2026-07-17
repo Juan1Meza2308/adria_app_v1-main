@@ -20,6 +20,8 @@ import { useNotificationStore } from '../store/notificationStore';
 import { useLocationStore } from '../store/locationStore';
 import { useConnectivityStore } from '../store/connectivityStore';
 import { useUIStore, useActiveTheme } from '../store/uiStore';
+import { useAppVersionStore } from '../store/appVersionStore';
+import ForceUpdateModal from '../components/ui/ForceUpdateModal';
 import {
   addNotificationReceivedListener,
   addNotificationResponseListener,
@@ -31,6 +33,7 @@ function ServicesInitializer() {
   const { syncTrackingState } = useLocationStore();
   const { initialize: initConnectivity } = useConnectivityStore();
   const { initialize: initUI } = useUIStore();
+  const { checkForUpdate } = useAppVersionStore();
   const receivedSub = useRef<ReturnType<typeof addNotificationReceivedListener> | null>(null);
   const responseSub = useRef<ReturnType<typeof addNotificationResponseListener> | null>(null);
 
@@ -38,6 +41,12 @@ function ServicesInitializer() {
   useEffect(() => {
     const unsubscribe = initialize();
     return unsubscribe;
+  }, []);
+
+  // Chequeo de actualización forzada: corre antes de resolver auth para poder
+  // bloquear incluso a usuarios sin sesión.
+  useEffect(() => {
+    checkForUpdate();
   }, []);
 
   // Initialize connectivity watcher (drains offline queue on reconnect)
@@ -96,6 +105,7 @@ export default function RootLayout() {
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+      <ForceUpdateModal />
     </SafeAreaProvider>
   );
 }
