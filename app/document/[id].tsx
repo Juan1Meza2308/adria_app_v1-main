@@ -249,6 +249,16 @@ export default function DocumentDetailScreen() {
                     <Text style={styles.pgText}>GE {good.packingGroup}</Text>
                   </View>
                 )}
+                {good.isMarinePollutant && (
+                  <View style={styles.mpBadge}>
+                    <Text style={styles.mpText}>Contaminante del mar</Text>
+                  </View>
+                )}
+                {good.isLimitedQuantity && (
+                  <View style={styles.lqBadge}>
+                    <Text style={styles.lqText}>Cantidad limitada (LQ)</Text>
+                  </View>
+                )}
               </View>
               <Text style={styles.goodName}>{good.name}</Text>
               <Text style={styles.goodClassLabel}>{ADR_CLASS_LABELS[good.classDivision] ?? ''}</Text>
@@ -473,6 +483,32 @@ const styles = StyleSheet.create({
   },
   pgText: {
     color: Colors.text.secondary,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+  },
+  mpBadge: {
+    backgroundColor: Colors.status.infoBg,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.status.infoBorder,
+  },
+  mpText: {
+    color: Colors.status.info,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semibold,
+  },
+  lqBadge: {
+    backgroundColor: Colors.status.neutralBg,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.status.neutralBorder,
+  },
+  lqText: {
+    color: Colors.status.neutral,
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semibold,
   },
