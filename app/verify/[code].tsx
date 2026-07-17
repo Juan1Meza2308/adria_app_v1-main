@@ -191,6 +191,20 @@ export default function VerifyDocumentScreen() {
                   <Text style={styles.goodMeta}>
                     Clase {g.classDivision} · {g.quantity} {g.unit}
                   </Text>
+                  {(g.isMarinePollutant || g.isLimitedQuantity) && (
+                    <View style={styles.goodFlags}>
+                      {g.isMarinePollutant && (
+                        <View style={styles.mpBadge}>
+                          <Text style={styles.mpText}>Contaminante del mar</Text>
+                        </View>
+                      )}
+                      {g.isLimitedQuantity && (
+                        <View style={styles.lqBadge}>
+                          <Text style={styles.lqText}>Cantidad limitada (LQ)</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
                 </View>
               ))}
             </View>
@@ -292,6 +306,25 @@ const styles = StyleSheet.create({
   goodUn: { fontSize: FontSize.xs, fontWeight: FontWeight.bold, color: Colors.orange.dark },
   goodName: { fontSize: FontSize.sm, color: Colors.text.primary, marginTop: 2 },
   goodMeta: { fontSize: FontSize.xs, color: Colors.text.tertiary, marginTop: 2 },
+  goodFlags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: Spacing.xs },
+  mpBadge: {
+    backgroundColor: Colors.status.infoBg,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.status.infoBorder,
+  },
+  mpText: { color: Colors.status.info, fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+  lqBadge: {
+    backgroundColor: Colors.status.neutralBg,
+    borderRadius: Radius.md,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: Colors.status.neutralBorder,
+  },
+  lqText: { color: Colors.status.neutral, fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
   hashRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.xs, marginTop: Spacing.xs, backgroundColor: Colors.background.beige, padding: Spacing.sm, borderRadius: Radius.sm },
   hashText: { flex: 1, fontSize: 10, color: Colors.text.tertiary, fontFamily: 'monospace' },
   securityBadge: {
