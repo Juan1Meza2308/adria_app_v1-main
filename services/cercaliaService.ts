@@ -91,17 +91,16 @@ interface CFCalculatedRoute {
   wkt: string;
 }
 
-const calculateADRRouteFn =
-  cloudFunctions.httpsCallable<
-    {
-      origin: Coordinates;
-      destination: Coordinates;
-      waypoints?: Coordinates[];
-      vehicleOptions?: ADRVehicleOptions;
-      lang?: string;
-    },
-    CFCalculatedRoute
-  >('calculateADRRoute');
+const calculateADRRouteFn = cloudFunctions.httpsCallable<
+  {
+    origin: Coordinates;
+    destination: Coordinates;
+    waypoints?: Coordinates[];
+    vehicleOptions?: ADRVehicleOptions;
+    lang?: string;
+  },
+  CFCalculatedRoute
+>('calculateADRRoute');
 
 function computeBounds(points: CFCoordinates[]): RouteBounds | null {
   if (points.length === 0) return null;
@@ -209,8 +208,13 @@ export async function calculateRoute(
   const inEurope = (lat: number, lng: number) =>
     lat >= 34 && lat <= 72 && lng >= -25 && lng <= 45;
 
-  if (!inEurope(origin.lat, origin.lng) || !inEurope(destination.lat, destination.lng)) {
-    throw new Error('Ruta fuera de cobertura. Cercalia solo calcula rutas dentro de Europa.');
+  if (
+    !inEurope(origin.lat, origin.lng) ||
+    !inEurope(destination.lat, destination.lng)
+  ) {
+    throw new Error(
+      'Ruta fuera de cobertura. Cercalia solo calcula rutas dentro de Europa.',
+    );
   }
 
   let data: CFCalculatedRoute;
@@ -226,7 +230,8 @@ export async function calculateRoute(
   } catch (e: any) {
     // Las HttpsError de la Cloud Function llegan con `.code` (p.ej.
     // 'functions/out-of-range') y `.message` ya traducido al español.
-    const message = e?.message ?? 'Error desconocido contactando el servicio de rutas';
+    const message =
+      e?.message ?? 'Error desconocido contactando el servicio de rutas';
     throw new Error(message);
   }
 
@@ -234,7 +239,10 @@ export async function calculateRoute(
     throw new Error('El servicio de rutas no devolvió una ruta válida.');
   }
 
-  const geometry: Coordinates[] = data.geometry.map((p) => ({ lat: p.lat, lng: p.lng }));
+  const geometry: Coordinates[] = data.geometry.map((p) => ({
+    lat: p.lat,
+    lng: p.lng,
+  }));
 
   const instructions: RouteStep[] = (data.instructions ?? []).map((i) => ({
     text: i.instruction,
@@ -261,12 +269,20 @@ export async function calculateRoute(
 }
 
 // Geocoding se resuelve vía googlePlacesService.ts (igual que antes).
-export async function geocode(_address: string, _country = 'es'): Promise<GeocodeResult[]> {
-  console.warn('[cercaliaService] geocode no implementado; usa googlePlacesService.');
+export async function geocode(
+  _address: string,
+  _country = 'es',
+): Promise<GeocodeResult[]> {
+  console.warn(
+    '[cercaliaService] geocode no implementado; usa googlePlacesService.',
+  );
   return [];
 }
 
-export async function reverseGeocode(_lat: number, _lng: number): Promise<GeocodeResult | null> {
+export async function reverseGeocode(
+  _lat: number,
+  _lng: number,
+): Promise<GeocodeResult | null> {
   console.warn('[cercaliaService] reverseGeocode no implementado.');
   return null;
 }

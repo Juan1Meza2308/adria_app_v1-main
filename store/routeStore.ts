@@ -1,10 +1,33 @@
 import { create } from 'zustand';
-import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/route';
+import {
+  Route,
+  RouteStatus,
+  CercaliaRouteData,
+  SignageStatus,
+} from '../types/route';
 import { TransportDocument } from '../types/document';
 import { db } from '../lib/firebase';
-import { collection, query, where, orderBy, limit, getDocs, doc, setDoc, updateDoc, getDoc, serverTimestamp } from '@react-native-firebase/firestore';
-import { calculateRoute, buildADRVehicleOptions } from '../services/cercaliaService';
-import { dispatchDocumentToRoute, DispatchResult } from '../services/dispatchService';
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  limit,
+  getDocs,
+  doc,
+  setDoc,
+  updateDoc,
+  getDoc,
+  serverTimestamp,
+} from '@react-native-firebase/firestore';
+import {
+  calculateRoute,
+  buildADRVehicleOptions,
+} from '../services/cercaliaService';
+import {
+  dispatchDocumentToRoute,
+  DispatchResult,
+} from '../services/dispatchService';
 import { useAuthStore } from './authStore';
 import { useDocumentStore } from './documentStore';
 
@@ -23,9 +46,16 @@ interface RouteStore {
   calculateCercaliaRoute: (routeId: string) => Promise<void>;
   updateRoutePosition: (routeId: string, lat: number, lng: number) => void;
   updateRouteStatus: (routeId: string, status: RouteStatus) => Promise<void>;
-  updateSignageResult: (routeId: string, status: SignageStatus, score: number) => void;
+  updateSignageResult: (
+    routeId: string,
+    status: SignageStatus,
+    score: number,
+  ) => void;
   shareRoute: (routeId: string) => Promise<string>;
-  dispatchDocument: (documentId: string, docOverride?: TransportDocument) => Promise<DispatchResult>;
+  dispatchDocument: (
+    documentId: string,
+    docOverride?: TransportDocument,
+  ) => Promise<DispatchResult>;
   startRoute: (routeId: string) => Promise<void>;
   completeRoute: (routeId: string) => Promise<void>;
   cancelRoute: (routeId: string, reason?: string) => Promise<void>;
@@ -66,15 +96,22 @@ function firestoreToRoute(docId: string, data: Record<string, any>): Route {
           id: s.id ?? '',
           name: s.name ?? '',
           address: s.address ?? '',
-          coordinates: { lat: s.coordinates?.lat ?? 0, lng: s.coordinates?.lng ?? 0 },
+          coordinates: {
+            lat: s.coordinates?.lat ?? 0,
+            lng: s.coordinates?.lng ?? 0,
+          },
           estimatedArrival: s.estimatedArrival ?? undefined,
           actualArrival: s.actualArrival ?? undefined,
         }))
       : undefined,
     distanceKm: data.distanceKm ?? data.plannedDistanceKm ?? 0,
-    estimatedDurationMin: data.estimatedDurationMin ?? data.estimatedDurationMinutes ?? 0,
-    plannedStart: data.plannedStart?.toDate?.()?.toISOString?.() ?? (typeof data.plannedStart === 'string' ? data.plannedStart : undefined),
-    actualStartTime: data.actualStartTime?.toDate?.()?.toISOString?.() ?? undefined,
+    estimatedDurationMin:
+      data.estimatedDurationMin ?? data.estimatedDurationMinutes ?? 0,
+    plannedStart:
+      data.plannedStart?.toDate?.()?.toISOString?.() ??
+      (typeof data.plannedStart === 'string' ? data.plannedStart : undefined),
+    actualStartTime:
+      data.actualStartTime?.toDate?.()?.toISOString?.() ?? undefined,
     actualEndTime: data.actualEndTime?.toDate?.()?.toISOString?.() ?? undefined,
     signageStatus: data.signageStatus ?? 'not_validated',
     signageScore: data.signageScore ?? undefined,
@@ -86,8 +123,10 @@ function firestoreToRoute(docId: string, data: Record<string, any>): Route {
     progressPercent: data.progressPercent ?? undefined,
     sharingLocation: data.sharingLocation ?? false,
     sharedToken: data.sharedToken ?? undefined,
-    createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
-    updatedAt: data.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    createdAt:
+      data.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    updatedAt:
+      data.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
     notes: data.notes ?? undefined,
     cercaliaData: data.cercaliaData ?? undefined,
   };
@@ -107,20 +146,37 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     try {
       // Dual-query: soporta el modelo canónico (driverId = drivers/{id}.id) y legacy (driverId = auth.uid)
       const queries: Promise<any>[] = [
-        getDocs(query(collection(db, 'routes'), where('driverId', '==', user.id), limit(50))),
+        getDocs(
+          query(
+            collection(db, 'routes'),
+            where('driverId', '==', user.id),
+            limit(50),
+          ),
+        ),
       ];
       if (driver?.id && driver.id !== user.id) {
-        queries.push(getDocs(query(collection(db, 'routes'), where('driverId', '==', driver.id), limit(50))));
+        queries.push(
+          getDocs(
+            query(
+              collection(db, 'routes'),
+              where('driverId', '==', driver.id),
+              limit(50),
+            ),
+          ),
+        );
       }
       const snaps = await Promise.all(queries);
 
       const dedup = new Map<string, Route>();
       for (const snap of snaps) {
         for (const d of snap.docs) {
-          if (!dedup.has(d.id)) dedup.set(d.id, firestoreToRoute(d.id, d.data()));
+          if (!dedup.has(d.id))
+            dedup.set(d.id, firestoreToRoute(d.id, d.data()));
         }
       }
-      const routes = Array.from(dedup.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const routes = Array.from(dedup.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt),
+      );
       set({ routes, isLoading: false });
     } catch (error) {
       console.error('[routeStore] fetchRoutes error:', error);
@@ -135,10 +191,15 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     try {
       const snap = await getDoc(doc(db, 'routes', routeId));
       if (!snap.exists) return null;
-      const route = firestoreToRoute(snap.id, snap.data() as Record<string, any>);
+      const route = firestoreToRoute(
+        snap.id,
+        snap.data() as Record<string, any>,
+      );
       // Añadirla al store para futuras consultas
       set((state) => ({
-        routes: state.routes.some((r) => r.id === route.id) ? state.routes : [route, ...state.routes],
+        routes: state.routes.some((r) => r.id === route.id)
+          ? state.routes
+          : [route, ...state.routes],
       }));
       return route;
     } catch (e) {
@@ -179,7 +240,10 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
             .filter((c): c is string => typeof c === 'string' && c.length > 0);
           vehicleOptions = buildADRVehicleOptions(classes);
         } catch (docErr) {
-          console.warn('[routeStore] no se pudo leer el documento para tunnelCategory:', docErr);
+          console.warn(
+            '[routeStore] no se pudo leer el documento para tunnelCategory:',
+            docErr,
+          );
         }
       }
 
@@ -187,7 +251,7 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
         route.origin.coordinates,
         route.destination.coordinates,
         route.stops?.map((s) => s.coordinates),
-        vehicleOptions
+        vehicleOptions,
       );
 
       const cercaliaData: CercaliaRouteData = {
@@ -198,14 +262,21 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
 
       const updatedRoute: Route = {
         ...route,
-        distanceKm: result.distanceKm > 0 ? result.distanceKm : route.distanceKm,
-        estimatedDurationMin: result.durationMin > 0 ? result.durationMin : route.estimatedDurationMin,
+        distanceKm:
+          result.distanceKm > 0 ? result.distanceKm : route.distanceKm,
+        estimatedDurationMin:
+          result.durationMin > 0
+            ? result.durationMin
+            : route.estimatedDurationMin,
         cercaliaData,
       };
 
       set((state) => ({
         routes: state.routes.map((r) => (r.id === routeId ? updatedRoute : r)),
-        selectedRoute: state.selectedRoute?.id === routeId ? updatedRoute : state.selectedRoute,
+        selectedRoute:
+          state.selectedRoute?.id === routeId
+            ? updatedRoute
+            : state.selectedRoute,
         calculatingRouteId: null,
       }));
     } catch (err: any) {
@@ -219,7 +290,7 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
   updateRoutePosition: (routeId: string, lat: number, lng: number) => {
     set((state) => ({
       routes: state.routes.map((r) =>
-        r.id === routeId ? { ...r, currentLat: lat, currentLng: lng } : r
+        r.id === routeId ? { ...r, currentLat: lat, currentLng: lng } : r,
       ),
     }));
   },
@@ -271,11 +342,12 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
                 status === 'active' ? now.toISOString() : r.actualStartTime,
               actualEndTime:
                 status === 'completed' ? now.toISOString() : r.actualEndTime,
-              sharingLocation: status === 'completed' ? false : r.sharingLocation,
+              sharingLocation:
+                status === 'completed' ? false : r.sharingLocation,
               progressPercent: status === 'completed' ? 100 : r.progressPercent,
               updatedAt: now.toISOString(),
             }
-          : r
+          : r,
       ),
       selectedRoute:
         state.selectedRoute?.id === routeId
@@ -284,15 +356,24 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     }));
   },
 
-  updateSignageResult: (routeId: string, status: SignageStatus, score: number) => {
+  updateSignageResult: (
+    routeId: string,
+    status: SignageStatus,
+    score: number,
+  ) => {
     set((state) => ({
       routes: state.routes.map((r) =>
-        r.id === routeId ? { ...r, signageStatus: status, signageScore: score } : r
+        r.id === routeId
+          ? { ...r, signageStatus: status, signageScore: score }
+          : r,
       ),
     }));
   },
 
-  dispatchDocument: async (documentId: string, docOverride?: TransportDocument) => {
+  dispatchDocument: async (
+    documentId: string,
+    docOverride?: TransportDocument,
+  ) => {
     const { user } = useAuthStore.getState();
     if (!user) throw new Error('No autenticado');
 
@@ -318,14 +399,16 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
   startRoute: async (routeId: string) => {
     const route = get().routes.find((r) => r.id === routeId);
     if (!route) throw new Error('Ruta no encontrada');
-    if (route.status !== 'planned') throw new Error('La ruta no está en estado planificada.');
+    if (route.status !== 'planned')
+      throw new Error('La ruta no está en estado planificada.');
     await get().updateRouteStatus(routeId, 'active');
   },
 
   completeRoute: async (routeId: string) => {
     const route = get().routes.find((r) => r.id === routeId);
     if (!route) throw new Error('Ruta no encontrada');
-    if (route.status !== 'active') throw new Error('Solo se pueden completar rutas activas.');
+    if (route.status !== 'active')
+      throw new Error('Solo se pueden completar rutas activas.');
     // `updateRouteStatus('completed')` ya cierra sharingLocation, sube progressPercent
     // a 100 y propaga status=completed al documento asociado.
     await get().updateRouteStatus(routeId, 'completed');
@@ -342,7 +425,9 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
 
     set((state) => ({
       routes: state.routes.map((r) =>
-        r.id === routeId ? { ...r, status: 'cancelled', sharingLocation: false, notes: reason } : r,
+        r.id === routeId
+          ? { ...r, status: 'cancelled', sharingLocation: false, notes: reason }
+          : r,
       ),
     }));
   },
@@ -374,7 +459,9 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
 
     set((state) => ({
       routes: state.routes.map((r) =>
-        r.id === routeId ? { ...r, sharingLocation: true, sharedToken: token } : r
+        r.id === routeId
+          ? { ...r, sharingLocation: true, sharedToken: token }
+          : r,
       ),
     }));
 
