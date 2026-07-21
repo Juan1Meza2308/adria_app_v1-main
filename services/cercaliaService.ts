@@ -1,18 +1,26 @@
 /**
- * cercaliaService — cliente directo contra la API JSON de Cercalia.
+ * cercaliaService — cálculo de rutas ADR.
  *
- * Paridad con Adria Web (`services/cercaliaService.ts:522-740`):
- *  - Endpoint: https://lb.cercalia.com/services/json
- *  - cmd=route, carType=truck, rimp=true (ADR activo)
- *  - Coordenadas en EPSG:3395 (Mercator)
- *  - Respuesta: WKT LINESTRING (EPSG:4326) + stages.sub_stage[] con instrucciones
+ * 100% paridad con Adria Web: delega en la MISMA Cloud Function
+ * `calculateADRRoute` (región europe-west1) que usa la web. Esa función proxea
+ * al backend Nexus Geografics ADR (algoritmo de 3 fases: red europea → red
+ * catalana si la ruta cruza Cataluña → resultado cosido) y mantiene la API key
+ * de Cercalia en el servidor.
  *
- * La key es la misma que usa la web (`index.html:16`). Si se rota, cambiar también allá.
+ * Antes esta capa hacía una llamada REST directa a lb.cercalia.com/services/json
+ * con la key embebida en el cliente y `weight=time`. Ahora todo el cálculo vive
+ * en el backend compartido, idéntico a la web (`functions/src/cercaliaRouting.ts`).
+ *
+ * El shape público (CercaliaRouteResult / RouteStep / RouteBounds) se mantiene
+ * intacto para no tocar routeStore ni los componentes de mapa/navegación.
  */
+
+import { cloudFunctions } from '../lib/firebase';
 
 export interface Coordinates {
   lat: number;
   lng: number;
+  name?: string;
 }
 
 export interface RouteStep {
@@ -36,6 +44,15 @@ export interface CercaliaRouteResult {
   bounds: RouteBounds | null;
 }
 
+/** Opciones de vehículo ADR (paridad con la web). Todas opcionales. */
+export interface ADRVehicleOptions {
+  weight?: number; // kg
+  height?: number; // metros
+  width?: number; // metros
+  length?: number; // metros
+  tunnelCategory?: string; // categoría de túnel ADR A–E
+}
+
 export interface GeocodeResult {
   label: string;
   address: string;
@@ -44,128 +61,126 @@ export interface GeocodeResult {
   type: string;
 }
 
-const CERCALIA_KEY =
-  process.env.EXPO_PUBLIC_CERCALIA_KEY ??
-  '78b387ec17925d916d6b8094a1bac0ff77eee9a427e39f7a74c8276d300979c1';
-const CERCALIA_URL = 'https://lb.cercalia.com/services/json';
+// ─── Shape devuelto por la Cloud Function `calculateADRRoute` ──────────────────
+// (idéntico al tipo CalculatedRouteResult de functions/src/cercaliaRouting.ts)
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers (portados de Adria Web)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function toMercator(lat: number, lng: number): { x: number; y: number } {
-  const a = 6378137;
-  const e = 0.0818191908426215;
-  const x = (lng * Math.PI * a) / 180;
-  const latRad = (lat * Math.PI) / 180;
-  const sinLat = Math.sin(latRad);
-  const y =
-    a *
-    Math.log(
-      Math.tan(Math.PI / 4 + latRad / 2) *
-        Math.pow((1 - e * sinLat) / (1 + e * sinLat), e / 2),
-    );
-  return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+interface CFCoordinates {
+  lat: number;
+  lng: number;
 }
 
-function parseCoordPairs(coordsStr: string): Coordinates[] {
-  return coordsStr
-    .split(',')
-    .map((pair) => {
-      const parts = pair.trim().split(/\s+/).map(Number);
-      if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-        return { lng: parts[0], lat: parts[1] } as Coordinates;
-      }
-      return null;
-    })
-    .filter((p): p is Coordinates => p !== null);
+interface CFRouteStep {
+  step: number;
+  instruction: string;
+  maneuver: string;
+  distance: number; // metros
+  distanceFormatted: string;
+  duration: number; // segundos
+  durationFormatted: string;
+  road?: string;
 }
 
-function parseWktGeometry(wkt: string): Coordinates[] {
-  if (!wkt || typeof wkt !== 'string') return [];
-  const coords: Coordinates[] = [];
-
-  const multiMatch = wkt.match(/MULTILINESTRING\s*\(\((.+)\)\)/i);
-  if (multiMatch) {
-    const segments = multiMatch[1].split('),(').map((s) => s.replace(/[()]/g, ''));
-    for (const segment of segments) coords.push(...parseCoordPairs(segment));
-    return coords;
-  }
-
-  const lineMatch = wkt.match(/LINESTRING\s*\((.+)\)/i);
-  if (lineMatch) return parseCoordPairs(lineMatch[1]);
-
-  return coords;
+interface CFCalculatedRoute {
+  distance: number; // metros
+  distanceKm: number;
+  duration: number; // segundos
+  durationFormatted: string;
+  geometry: CFCoordinates[];
+  bounds: { southwest: CFCoordinates; northeast: CFCoordinates };
+  instructions: CFRouteStep[];
+  wkt: string;
 }
 
-function parseTimeToSeconds(timeStr: string | number | undefined | null): number {
-  if (!timeStr) return 0;
-  if (typeof timeStr === 'number') return timeStr;
-  const parts = timeStr.split(':');
-  if (parts.length === 3) {
-    return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseInt(parts[2], 10);
-  }
-  return parseFloat(timeStr) || 0;
-}
+const calculateADRRouteFn = cloudFunctions.httpsCallable<
+  {
+    origin: Coordinates;
+    destination: Coordinates;
+    waypoints?: Coordinates[];
+    vehicleOptions?: ADRVehicleOptions;
+    lang?: string;
+  },
+  CFCalculatedRoute
+>('calculateADRRoute');
 
-function getValue(field: unknown): string {
-  if (field == null) return '';
-  if (typeof field === 'string') return field;
-  if (typeof field === 'object') {
-    const obj = field as Record<string, unknown>;
-    return (obj.$valor as string) || (obj.value as string) || '';
-  }
-  return String(field);
-}
-
-function toArray<T>(v: T | T[] | undefined): T[] {
-  if (v == null) return [];
-  return Array.isArray(v) ? v : [v];
-}
-
-function stripHtml(s: string): string {
-  return s
-    .replace(/<br\s*\/?>/gi, '. ')
-    .replace(/<[^>]+>/g, '')
-    .trim();
-}
-
-function extractInstructions(data: any): RouteStep[] {
-  const out: RouteStep[] = [];
-  try {
-    const stages = data?.cercalia?.route?.stages;
-    const stageArr = toArray(stages?.stage);
-    for (const stage of stageArr) {
-      const subs = toArray((stage as any)?.sub_stage);
-      if (subs.length > 0) {
-        for (const sub of subs as any[]) {
-          const text = stripHtml(getValue(sub.desc) || sub.name || 'Continuar');
-          const distM = parseFloat(getValue(sub.dist_meters)) || 0;
-          const timeS = parseFloat(getValue(sub.time_seconds)) || 0;
-          out.push({ text, distanceM: distM, durationS: timeS });
-        }
-      } else {
-        const text = stripHtml(getValue((stage as any).desc) || (stage as any).name || '');
-        const distM =
-          parseFloat(getValue((stage as any).dist_meters)) ||
-          (parseFloat((stage as any).dist) || 0) * 1000;
-        const timeS = parseTimeToSeconds(getValue((stage as any).time) || (stage as any).time);
-        if (text) out.push({ text, distanceM: distM, durationS: timeS });
-      }
-    }
-  } catch (e) {
-    console.warn('[cercaliaService] extractInstructions error:', e);
-  }
-  return out;
-}
-
-function computeBounds(points: Coordinates[]): RouteBounds | null {
+function computeBounds(points: CFCoordinates[]): RouteBounds | null {
   if (points.length === 0) return null;
   return {
     minLat: Math.min(...points.map((p) => p.lat)),
     maxLat: Math.max(...points.map((p) => p.lat)),
     minLng: Math.min(...points.map((p) => p.lng)),
     maxLng: Math.max(...points.map((p) => p.lng)),
+  };
+}
+
+// ─── Vehículo ADR — paridad EXACTA con la web ─────────────────────────────────
+// (src/pages/driver/DriverRouteDetail.tsx: vehicleOptions + classTunnelMap)
+
+/** Dimensiones de camión ADR por defecto, idénticas a las que envía la web. */
+export const DEFAULT_ADR_TRUCK = {
+  weight: 40000, // kg
+  width: 2.55, // m
+  length: 16.5, // m
+  defaultHeight: 4, // m (fallback cuando el driver no tiene altura configurada)
+} as const;
+
+// Mapa clase/división ADR → código de restricción de túnel (idéntico a la web).
+const CLASS_TUNNEL_MAP: Record<string, string> = {
+  '1': 'B',
+  '1.1': 'B',
+  '1.2': 'B',
+  '1.3': 'C',
+  '1.4': 'D',
+  '1.5': 'D',
+  '1.6': 'E',
+  '2': 'C',
+  '2.1': 'B',
+  '2.2': 'A',
+  '2.3': 'C',
+  '3': 'D',
+  '4.1': 'E',
+  '4.2': 'C',
+  '4.3': 'B',
+  '5.1': 'D',
+  '5.2': 'C',
+  '6.1': 'D',
+  '6.2': 'A',
+  '7': 'B',
+  '8': 'E',
+  '9': 'E',
+};
+
+/**
+ * Categoría de túnel ADR a partir de las clases de la mercancía.
+ * Devuelve la categoría MÁS restrictiva (más cercana a 'A'). Sin mercancías → 'E'.
+ * Réplica exacta del cálculo de la web.
+ */
+export function tunnelCategoryFromGoodsClasses(classes: string[]): string {
+  const hierarchy = ['A', 'B', 'C', 'D', 'E'];
+  let worst = 'E';
+  for (const raw of classes) {
+    const cls = (raw ?? '').trim();
+    const code = CLASS_TUNNEL_MAP[cls] ?? 'E';
+    if (hierarchy.indexOf(code) < hierarchy.indexOf(worst)) {
+      worst = code;
+    }
+  }
+  return worst;
+}
+
+/**
+ * Construye las opciones de vehículo ADR idénticas a la web a partir de las
+ * clases de mercancía y la altura del vehículo (default 4 m).
+ */
+export function buildADRVehicleOptions(
+  goodsClasses: string[],
+  vehicleHeight: number = DEFAULT_ADR_TRUCK.defaultHeight,
+): ADRVehicleOptions {
+  return {
+    weight: DEFAULT_ADR_TRUCK.weight,
+    height: vehicleHeight,
+    width: DEFAULT_ADR_TRUCK.width,
+    length: DEFAULT_ADR_TRUCK.length,
+    tunnelCategory: tunnelCategoryFromGoodsClasses(goodsClasses),
   };
 }
 
@@ -177,6 +192,7 @@ export async function calculateRoute(
   origin: Coordinates,
   destination: Coordinates,
   waypoints?: Coordinates[],
+  vehicleOptions?: ADRVehicleOptions,
 ): Promise<CercaliaRouteResult> {
   if (
     !Number.isFinite(origin?.lat) ||
@@ -187,110 +203,86 @@ export async function calculateRoute(
     throw new Error('Coordenadas de origen o destino inválidas');
   }
 
-  // Cercalia solo cubre Europa (aprox. lat 34-72, lng -25 a 45)
+  // Pre-check de cobertura (Europa aprox. lat 34-72, lng -25 a 45) para evitar
+  // una llamada de red innecesaria. El backend también valida cobertura.
   const inEurope = (lat: number, lng: number) =>
     lat >= 34 && lat <= 72 && lng >= -25 && lng <= 45;
 
-  if (!inEurope(origin.lat, origin.lng) || !inEurope(destination.lat, destination.lng)) {
-    throw new Error('Ruta fuera de cobertura. Cercalia solo calcula rutas dentro de Europa.');
+  if (
+    !inEurope(origin.lat, origin.lng) ||
+    !inEurope(destination.lat, destination.lng)
+  ) {
+    throw new Error(
+      'Ruta fuera de cobertura. Cercalia solo calcula rutas dentro de Europa.',
+    );
   }
 
-  const o = toMercator(origin.lat, origin.lng);
-  const d = toMercator(destination.lat, destination.lng);
-
-  const params = new URLSearchParams({
-    key: CERCALIA_KEY,
-    cmd: 'route',
-    mo_o: `${o.x},${o.y}`,
-    mo_d: `${d.x},${d.y}`,
-    weight: 'time',
-    stagegeometry: '1',
-    stagegeometrysrs: 'EPSG:4326',
-    report: '1',
-    lang: 'es',
-    isLogistics: 'true',
-    carType: 'truck',
-    rimp: 'true', // ADR activo
-  });
-
-  // Waypoints intermedios
-  if (waypoints && waypoints.length > 0) {
-    const mo_i = waypoints
-      .map((w) => {
-        const m = toMercator(w.lat, w.lng);
-        return `${m.x},${m.y}`;
-      })
-      .join(';');
-    params.append('mo_i', mo_i);
-  }
-
-  const url = `${CERCALIA_URL}?${params.toString()}`;
-  let response: Response;
+  let data: CFCalculatedRoute;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15_000);
-    try {
-      response = await fetch(url, { method: 'GET', signal: controller.signal });
-    } finally {
-      clearTimeout(timeout);
-    }
+    const res = await calculateADRRouteFn({
+      origin,
+      destination,
+      waypoints: waypoints ?? [],
+      vehicleOptions,
+      lang: 'es',
+    });
+    data = res.data;
   } catch (e: any) {
-    if (e?.name === 'AbortError') {
-      throw new Error('La API de Cercalia tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.');
-    }
-    throw new Error(`Error de red contactando Cercalia: ${e?.message ?? 'sin detalle'}`);
+    // Las HttpsError de la Cloud Function llegan con `.code` (p.ej.
+    // 'functions/out-of-range') y `.message` ya traducido al español.
+    const message =
+      e?.message ?? 'Error desconocido contactando el servicio de rutas';
+    throw new Error(message);
   }
 
-  if (!response.ok) {
-    throw new Error(`Cercalia respondió ${response.status} ${response.statusText}`);
+  if (!data || !Array.isArray(data.geometry)) {
+    throw new Error('El servicio de rutas no devolvió una ruta válida.');
   }
 
-  const data = await response.json();
+  const geometry: Coordinates[] = data.geometry.map((p) => ({
+    lat: p.lat,
+    lng: p.lng,
+  }));
 
-  // Cercalia puede devolver errores dentro del body con status != "ok"
-  const status = data?.cercalia?.status;
-  if (status && status !== 'ok' && status !== 'OK') {
-    const msg = data?.cercalia?.msg || data?.cercalia?.error || `Cercalia status=${status}`;
-    throw new Error(msg);
-  }
+  const instructions: RouteStep[] = (data.instructions ?? []).map((i) => ({
+    text: i.instruction,
+    distanceM: i.distance,
+    durationS: i.duration,
+  }));
 
-  const route = data?.cercalia?.route;
-  if (!route) {
-    throw new Error('No se encontró ruta entre los puntos indicados. Cercalia solo cubre rutas dentro de Europa.');
-  }
-
-  const distanceKm = parseFloat(route.dist) || 0;
-  const durationS = parseTimeToSeconds(route.time);
-  const durationMin = Math.round(durationS / 60);
-
-  // Geometría: juntamos todos los stages.wkt
-  const stageArr = toArray(route.stages?.stage);
-  const geometry: Coordinates[] = [];
-  for (const s of stageArr as any[]) {
-    const w = getValue(s.wkt);
-    if (w) geometry.push(...parseWktGeometry(w));
-  }
-
-  const instructions = extractInstructions(data);
-  const bounds = computeBounds(geometry);
+  const bounds: RouteBounds | null = data.bounds
+    ? {
+        minLat: data.bounds.southwest.lat,
+        maxLat: data.bounds.northeast.lat,
+        minLng: data.bounds.southwest.lng,
+        maxLng: data.bounds.northeast.lng,
+      }
+    : computeBounds(data.geometry);
 
   return {
     geometry,
     instructions,
-    distanceKm,
-    durationMin,
+    distanceKm: data.distanceKm,
+    durationMin: Math.round((data.duration ?? 0) / 60),
     bounds,
   };
 }
 
-// Geocoding queda pendiente — la web lo hace con /services/json&cmd=geocode.
-// Por ahora lo dejo como no-op; Places API se usa vía `googlePlacesService.ts`.
-export async function geocode(_address: string, _country = 'es'): Promise<GeocodeResult[]> {
-  console.warn('[cercaliaService] geocode no implementado; usa googlePlacesService.');
+// Geocoding se resuelve vía googlePlacesService.ts (igual que antes).
+export async function geocode(
+  _address: string,
+  _country = 'es',
+): Promise<GeocodeResult[]> {
+  console.warn(
+    '[cercaliaService] geocode no implementado; usa googlePlacesService.',
+  );
   return [];
 }
 
-export async function reverseGeocode(_lat: number, _lng: number): Promise<GeocodeResult | null> {
+export async function reverseGeocode(
+  _lat: number,
+  _lng: number,
+): Promise<GeocodeResult | null> {
   console.warn('[cercaliaService] reverseGeocode no implementado.');
   return null;
 }
