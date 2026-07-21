@@ -3,7 +3,7 @@ import { Route, RouteStatus, CercaliaRouteData, SignageStatus } from '../types/r
 import { TransportDocument } from '../types/document';
 import { db } from '../lib/firebase';
 import { collection, query, where, orderBy, limit, getDocs, doc, setDoc, updateDoc, getDoc, serverTimestamp } from '@react-native-firebase/firestore';
-import { calculateRoute } from '../services/cercaliaService';
+import { calculateRoute, buildADRVehicleOptions } from '../services/cercaliaService';
 import { dispatchDocumentToRoute, DispatchResult } from '../services/dispatchService';
 import { useAuthStore } from './authStore';
 import { useDocumentStore } from './documentStore';
@@ -166,10 +166,28 @@ export const useRouteStore = create<RouteStore>((set, get) => ({
     set({ calculatingRouteId: routeId });
 
     try {
+      // Paridad con la web: enviar dimensiones de camión + categoría de túnel ADR
+      // derivada de las mercancías del documento. Best-effort: si no se puede leer
+      // el documento, se envían igualmente las dimensiones del camión.
+      let vehicleOptions = buildADRVehicleOptions([]);
+      if (route.documentId) {
+        try {
+          const { getDocumentById } = useDocumentStore.getState();
+          const docData = await getDocumentById(route.documentId);
+          const classes = (docData?.dangerousGoods ?? [])
+            .map((g) => g.classDivision)
+            .filter((c): c is string => typeof c === 'string' && c.length > 0);
+          vehicleOptions = buildADRVehicleOptions(classes);
+        } catch (docErr) {
+          console.warn('[routeStore] no se pudo leer el documento para tunnelCategory:', docErr);
+        }
+      }
+
       const result = await calculateRoute(
         route.origin.coordinates,
         route.destination.coordinates,
-        route.stops?.map((s) => s.coordinates)
+        route.stops?.map((s) => s.coordinates),
+        vehicleOptions
       );
 
       const cercaliaData: CercaliaRouteData = {
