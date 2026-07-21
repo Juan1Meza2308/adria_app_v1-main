@@ -2,7 +2,7 @@
   "expo": {
     "name": "Adria",
     "slug": "adria-driver",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "adria",
@@ -35,7 +35,7 @@
     },
     "android": {
       "package": "com.cooweb.adria",
-      "versionCode": 16,
+      "versionCode": 17,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -78,9 +78,9 @@
         {
           "android": {
             "kotlinVersion": "2.1.0",
-            "compileSdkVersion": 35,
-            "targetSdkVersion": 35,
-            "buildToolsVersion": "35.0.0",
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "buildToolsVersion": "36.0.0",
             "agpVersion": "8.7.3"
           }
         }
