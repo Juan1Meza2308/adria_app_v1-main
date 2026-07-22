@@ -1,8 +1,8 @@
-{
+﻿{
   "expo": {
     "name": "Adria",
     "slug": "adria-driver",
-    "version": "1.4.1",
+    "version": "1.4.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "adria",
@@ -15,7 +15,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.cooweb.adria",
-      "buildNumber": "17",
+      "buildNumber": "19",
       "googleServicesFile": "./GoogleService-Info.plist",
       "supportsTablet": true,
       "associatedDomains": [
@@ -35,7 +35,7 @@
     },
     "android": {
       "package": "com.cooweb.adria",
-      "versionCode": 17,
+      "versionCode": 19,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "ACCESS_COARSE_LOCATION",

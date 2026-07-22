@@ -1,10 +1,14 @@
-# Changelog
+﻿# Changelog
 
 Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Unreleased]
+
+## [1.4.3] - 2026-07-21
+### Changed
+- Flujo de documento simplificado: se elimina el paso obligatorio de firma. Ahora "Aprobar documento" crea la ruta directamente desde estado draft/pending. La firma digital se conserva como código (reversible) pero ya no bloquea el despacho.
 
 ## [1.4.1] - 2026-07-21
 ### Changed

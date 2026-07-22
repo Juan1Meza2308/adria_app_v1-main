@@ -1,9 +1,9 @@
-/**
+﻿/**
  * dispatchService — orquesta el paso de Documento firmado → Ruta planificada.
  *
  * Equivalente a `dispatchDocumentToRoute` de Adria Web (routeService.ts:451-529).
  * Reglas alineadas con la web:
- *  1. El documento debe estar `status == "signed"`.
+ *  1. El documento debe estar en `draft` o `pending` (firma ya no es obligatoria, REQ-APP-08).
  *  2. Debe tener driver asignado.
  *  3. Debe tener expedidor y destinatario con dirección.
  *  4. Debe tener coordenadas válidas de ambos extremos.
@@ -35,11 +35,8 @@ function generateRouteNumber(): string {
 }
 
 export async function dispatchDocumentToRoute(doc_: TransportDocument): Promise<DispatchResult> {
-  // 1. Estado del documento — acepta status 'signed' o presencia de signatureHash
-  const isSigned = doc_.status === 'signed' || !!doc_.signatureHash;
-  if (!isSigned) {
-    throw new Error('El documento debe estar firmado antes de despacharlo.');
-  }
+  // 1. Estado del documento — acepta status 'draft' o 'pending' (sin firma obligatoria)
+  // Se eliminó la validación de signatureHash/status === 'signed' (REQ-APP-08)
 
   // 2. Conductor asignado
   if (!doc_.driverId) {

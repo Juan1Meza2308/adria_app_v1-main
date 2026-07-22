@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -72,12 +72,12 @@ export default function DocumentDetailScreen() {
   const handleDispatch = async () => {
     if (!doc) return;
     Alert.alert(
-      'Despachar a ruta',
-      '¿Crear una ruta planificada para este documento firmado? El documento cambiará a estado "En ruta".',
+      'Aprobar documento',
+      '¿Crear una ruta planificada para este documento? El documento cambiará a estado "En ruta".',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
-          text: 'Despachar',
+          text: 'Aprobar',
           onPress: async () => {
             setDispatching(true);
             try {
@@ -93,7 +93,7 @@ export default function DocumentDetailScreen() {
                 ],
               );
             } catch (e: any) {
-              Alert.alert('No se pudo despachar', e?.message ?? 'Error desconocido');
+              Alert.alert('No se pudo aprobar', e?.message ?? 'Error desconocido');
             } finally {
               setDispatching(false);
             }
@@ -285,19 +285,6 @@ export default function DocumentDetailScreen() {
           </AppCard>
         )}
 
-        {doc.status === 'signed' && (
-          <View style={styles.ctaBlock}>
-            <AppButton
-              label={dispatching ? 'Despachando...' : 'Despachar a ruta'}
-              onPress={handleDispatch}
-              fullWidth
-              size="lg"
-              disabled={dispatching}
-              icon={dispatching ? <ActivityIndicator color="#fff" size="small" /> : <Send color="#fff" size={18} />}
-            />
-          </View>
-        )}
-
         {doc.status === 'dispatched' && (
           <View style={styles.ctaBlock}>
             <AppButton
@@ -322,11 +309,12 @@ export default function DocumentDetailScreen() {
         {(doc.status === 'draft' || doc.status === 'pending') && (
           <View style={styles.ctaBlock}>
             <AppButton
-              label="Firmar documento"
-              onPress={() => router.push({ pathname: '/document/sign', params: { id: doc.id } } as any)}
+              label="Aprobar documento"
+              onPress={handleDispatch}
               fullWidth
               size="lg"
-              icon={<FileSignature color="#fff" size={18} />}
+              icon={<Send color="#fff" size={18} />}
+              disabled={dispatching}
             />
             <AppButton
               label="Editar documento"
