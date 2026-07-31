@@ -497,3 +497,155 @@ export const analyzeSignagePhoto = functions
     };
   });
 
+// ============================================================
+// Document Data Extraction (Gemini Vision)
+// ============================================================
+
+const DOCUMENT_PROMPT = `Eres un experto en documentos de transporte de mercancías peligrosas (ADR) y documentación logística internacional.
+
+Analiza la(s) imagen(es) del documento de transporte proporcionada(s) y extrae la siguiente información.
+
+INSTRUCCIONES:
+- extraer el nombre o razón social del expedidor (remitente/shipper).
+- extraer el nombre o razón social del destinatario (consignee).
+- detectar TODAS las mercancías peligrosas listadas en el documento. Para cada una:
+  - un: número UN de 4 dígitos (ej: "1202", "1789", "3082")
+  - class: clase ADR / división (ej: "3", "8", "2.1", "6.1")
+  - name: nombre propio de transporte (proper shipping name) en español
+  - quantity: cantidad numérica
+  - unit: unidad (L, kg, m³, etc.)
+- Si no se detecta alguna información, deja el campo como string vacío "" o array vacío [].
+- Para mercancías NO peligrosas visibles en el documento, inclúyelas también en dangerousGoods pero sin número UN (un: "").
+
+RESPONDE EXCLUSIVAMENTE CON UN JSON VÁLIDO QUE CUMPLA ESTE SCHEMA EXACTO (sin markdown, sin comentarios):
+
+{
+  "expeditorName": "string",
+  "recipientName": "string",
+  "dangerousGoods": [
+    {
+      "un": "string",
+      "class": "string",
+      "name": "string",
+      "quantity": "string",
+      "unit": "string"
+    }
+  ]
+}`;
+
+interface ExtractedDocumentData {
+  expeditorName: string;
+  recipientName: string;
+  dangerousGoods: Array<{
+    un: string;
+    class: string;
+    name: string;
+    quantity: string;
+    unit: string;
+  }>;
+}
+
+const parseDocumentResponse = (raw: string): ExtractedDocumentData => {
+  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error("Gemini response did not contain JSON");
+  }
+  const parsed = JSON.parse(jsonMatch[0]);
+
+  const goods = Array.isArray(parsed.dangerousGoods)
+    ? parsed.dangerousGoods.map((g: any) => ({
+        un: String(g?.un ?? ""),
+        class: String(g?.class ?? ""),
+        name: String(g?.name ?? ""),
+        quantity: String(g?.quantity ?? ""),
+        unit: String(g?.unit ?? ""),
+      }))
+    : [];
+
+  return {
+    expeditorName: String(parsed.expeditorName ?? ""),
+    recipientName: String(parsed.recipientName ?? ""),
+    dangerousGoods: goods,
+  };
+};
+
+export const extractDocumentData = functions
+  .runWith({
+    secrets: ["GEMINI_API_KEY"],
+    memory: "512MB",
+    timeoutSeconds: 120,
+  })
+  .region("europe-west1")
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Debes iniciar sesión.");
+    }
+
+    const { fileUrls } = data ?? {};
+
+    if (!Array.isArray(fileUrls) || fileUrls.length === 0) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Se requiere un array fileUrls con al menos una imagen."
+      );
+    }
+
+    if (fileUrls.length > 10) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Máximo 10 imágenes por documento."
+      );
+    }
+
+    const model = getGemini().getGenerativeModel({
+      model: "gemini-2.5-flash",
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.1,
+      },
+    });
+
+    const parts: Array<{ inlineData: { mimeType: string; data: string } } | { text: string }> = [];
+
+    for (const url of fileUrls.slice(0, 10)) {
+      try {
+        const imgResponse = await fetch(url);
+        if (!imgResponse.ok) {
+          functions.logger.warn(`Failed to fetch image: ${url}`);
+          continue;
+        }
+        const buffer = Buffer.from(await imgResponse.arrayBuffer());
+        const base64Data = buffer.toString("base64");
+        parts.push({
+          inlineData: { mimeType: "image/jpeg", data: base64Data },
+        });
+      } catch (err: any) {
+        functions.logger.warn(`Error fetching image ${url}:`, err.message);
+      }
+    }
+
+    if (parts.length === 0) {
+      throw new functions.https.HttpsError(
+        "internal",
+        "No se pudo procesar ninguna de las imágenes proporcionadas."
+      );
+    }
+
+    parts.push({ text: DOCUMENT_PROMPT });
+
+    let geminiResult: ExtractedDocumentData;
+    try {
+      const aiResp = await model.generateContent(parts);
+      const text = aiResp.response.text();
+      geminiResult = parseDocumentResponse(text);
+    } catch (err: any) {
+      functions.logger.error("Gemini document extraction failed", err);
+      throw new functions.https.HttpsError(
+        "internal",
+        `Error al extraer datos del documento: ${err?.message ?? "desconocido"}`
+      );
+    }
+
+    return geminiResult;
+  });
+
